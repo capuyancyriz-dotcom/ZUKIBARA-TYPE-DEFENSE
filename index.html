@@ -1,0 +1,3438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZUKIBARA TYPE DEFENSE</title>
+<style>
+  :root {
+    --bg-main: #070913;
+    --bg-panel: rgba(14, 19, 38, 0.92);
+    --bg-card: rgba(22, 30, 58, 0.85);
+    --primary: #00f3ff;
+    --secondary: #ff007f;
+    --accent: #ffd700;
+    --success: #00ff88;
+    --danger: #ff3355;
+    --text-main: #eaf2ff;
+    --text-muted: #8a9bc4;
+    --border-glow: rgba(0, 243, 255, 0.35);
+    --font-main: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    --font-mono: 'Consolas', 'Courier New', monospace;
+  }
+
+  body.theme-matrix {
+    --bg-main: #020a04;
+    --bg-panel: rgba(5, 22, 10, 0.94);
+    --bg-card: rgba(10, 36, 16, 0.85);
+    --primary: #00ff41;
+    --secondary: #39ff14;
+    --accent: #ccff00;
+    --border-glow: rgba(0, 255, 65, 0.35);
+  }
+
+  body.theme-synthwave {
+    --bg-main: #140724;
+    --bg-panel: rgba(29, 11, 52, 0.94);
+    --bg-card: rgba(46, 17, 79, 0.85);
+    --primary: #ff71ce;
+    --secondary: #01cdfe;
+    --accent: #fffb96;
+    --border-glow: rgba(255, 113, 206, 0.35);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+  }
+
+  body {
+    background-color: var(--bg-main);
+    color: var(--text-main);
+    font-family: var(--font-main);
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: background-color 0.3s ease;
+  }
+
+  /* Top Navigation Bar */
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 24px;
+    background: var(--bg-panel);
+    border-bottom: 1px solid var(--border-glow);
+    z-index: 20;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .brand h1 {
+    font-size: 1.35rem;
+    font-weight: 900;
+    letter-spacing: 2px;
+    background: linear-gradient(90deg, var(--primary), var(--secondary));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    text-transform: uppercase;
+  }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .zp-pill {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(255, 215, 0, 0.12);
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-weight: 800;
+    font-size: 0.9rem;
+    font-family: var(--font-mono);
+  }
+
+  .theme-group {
+    display: flex;
+    gap: 6px;
+  }
+
+  .btn-sm {
+    background: var(--bg-card);
+    color: var(--text-main);
+    border: 1px solid var(--border-glow);
+    padding: 5px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.78rem;
+    font-weight: 600;
+    transition: all 0.2s;
+  }
+
+  .btn-sm:hover, .btn-sm.active {
+    background: var(--primary);
+    color: #000;
+    border-color: var(--primary);
+  }
+
+  /* Split-Screen Layout Wrapper */
+  #battleLayout {
+    position: relative;
+    flex: 1;
+    width: 100%;
+    height: calc(100vh - 52px);
+    display: flex;
+    overflow: hidden;
+  }
+
+  /* Main Arena Container (Left / Full) */
+  #arena {
+    position: relative;
+    flex: 1;
+    height: 100%;
+    overflow: hidden;
+    background:
+      radial-gradient(circle at 50% 20%, rgba(0, 243, 255, 0.08), transparent 60%),
+      linear-gradient(180deg, transparent 88%, rgba(255, 51, 85, 0.22) 100%);
+    transition: flex 0.25s ease;
+  }
+
+  #battleLayout.split-active {
+    display: flex !important;
+    flex-direction: row !important;
+  }
+
+  #battleLayout.split-active #arena {
+    display: block !important;
+    flex: 0 0 65% !important;
+    width: 65% !important;
+    max-width: 65% !important;
+    border-right: 2px solid var(--primary) !important;
+  }
+
+  /* Tetris-Style Opponent Split Screen (Right) */
+  #opponentSplitPanel {
+    display: none;
+    flex: 0 0 35%;
+    width: 35%;
+    max-width: 35%;
+    height: 100%;
+    flex-direction: column;
+    background: rgba(10, 6, 20, 0.96);
+    position: relative;
+    z-index: 14;
+  }
+
+  #battleLayout.split-active #opponentSplitPanel {
+    display: flex !important;
+    flex: 0 0 35% !important;
+    width: 35% !important;
+    max-width: 35% !important;
+  }
+
+  #opponentSplitPanel.danger-pulse {
+    animation: panelDangerFlash 0.65s infinite alternate;
+  }
+
+  @keyframes panelDangerFlash {
+    from { box-shadow: inset 0 0 12px rgba(255, 51, 85, 0.25); }
+    to { box-shadow: inset 0 0 28px rgba(255, 51, 85, 0.8); }
+  }
+
+  .opp-panel-header {
+    background: rgba(255, 0, 127, 0.14);
+    border-bottom: 1px solid var(--secondary);
+    padding: 10px 14px;
+    z-index: 16;
+  }
+
+  .opp-identity {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+
+  .opp-name-text {
+    font-size: 0.95rem;
+    font-weight: 900;
+    color: var(--secondary);
+    letter-spacing: 1px;
+  }
+
+  .opp-title-badge {
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: var(--accent);
+    background: rgba(255, 215, 0, 0.12);
+    border: 1px solid rgba(255, 215, 0, 0.45);
+    padding: 2px 7px;
+    border-radius: 5px;
+    text-transform: uppercase;
+  }
+
+  .opp-stats-strip {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    text-align: center;
+  }
+
+  .opp-mini-stat {
+    background: rgba(0, 0, 0, 0.38);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 6px;
+    padding: 4px 2px;
+  }
+
+  .opp-mini-label {
+    display: block;
+    font-size: 0.62rem;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  .opp-mini-val {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 0.92rem;
+    font-weight: 800;
+    color: var(--text-main);
+  }
+
+  .opp-mini-val.lives { color: var(--danger); }
+  .opp-mini-val.combo { color: var(--accent); }
+
+  #oppMiniViewport {
+    position: relative;
+    flex: 1;
+    width: 100%;
+    overflow: hidden;
+    background:
+      radial-gradient(circle at 50% 25%, rgba(255, 0, 127, 0.11), transparent 65%),
+      linear-gradient(180deg, transparent 85%, rgba(255, 51, 85, 0.24) 100%);
+  }
+
+  canvas#oppFxCanvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 3;
+  }
+
+  #oppDefenseLine {
+    position: absolute;
+    bottom: 34px;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--danger), transparent);
+    box-shadow: 0 0 10px var(--danger);
+    z-index: 2;
+  }
+
+  .opp-word-entity {
+    position: absolute;
+    transform: translateX(-50%);
+    padding: 3px 8px;
+    background: rgba(16, 12, 28, 0.92);
+    border: 1px solid rgba(255, 0, 127, 0.45);
+    border-radius: 5px;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    white-space: nowrap;
+    z-index: 4;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.65);
+  }
+
+  .opp-word-entity.targeted {
+    border: 1.5px solid var(--accent);
+    box-shadow: 0 0 10px rgba(255, 215, 0, 0.45);
+    z-index: 5;
+  }
+
+  .opp-word-entity.boss {
+    border: 1.5px solid var(--secondary);
+    background: rgba(65, 8, 38, 0.95);
+    font-size: 0.88rem;
+  }
+
+  .opp-word-entity.sabotage {
+    border: 1.5px solid var(--danger);
+    background: rgba(85, 6, 20, 0.95);
+  }
+
+  .opp-typing-pill {
+    position: absolute;
+    bottom: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(14, 19, 38, 0.92);
+    border: 1px solid rgba(255, 0, 127, 0.5);
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    padding: 3px 12px;
+    border-radius: 12px;
+    max-width: 90%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    z-index: 6;
+  }
+
+  .opp-typing-pill span {
+    color: var(--success);
+    font-weight: 700;
+  }
+
+  #spectatorBanner {
+    display: none;
+    position: absolute;
+    top: 68px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(255, 0, 127, 0.22);
+    border: 1.5px solid var(--secondary);
+    color: var(--text-main);
+    padding: 8px 18px;
+    border-radius: 10px;
+    font-size: 0.85rem;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+    z-index: 16;
+    text-align: center;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.65);
+    backdrop-filter: blur(6px);
+  }
+
+  canvas#fxCanvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 4;
+  }
+
+  /* HUD during active gameplay */
+  #hud {
+    position: absolute;
+    top: 12px;
+    left: 16px;
+    right: 16px;
+    display: none;
+    justify-content: space-between;
+    align-items: center;
+    z-index: 10;
+    pointer-events: none;
+  }
+
+  .hud-box {
+    background: var(--bg-panel);
+    border: 1px solid var(--border-glow);
+    padding: 8px 14px;
+    border-radius: 10px;
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    backdrop-filter: blur(6px);
+    pointer-events: auto;
+    flex-wrap: wrap;
+  }
+
+  .stat-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .stat-label {
+    font-size: 0.66rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-muted);
+  }
+
+  .stat-val {
+    font-size: 1.15rem;
+    font-weight: 800;
+    font-family: var(--font-mono);
+    color: var(--primary);
+  }
+
+  .stat-val.lives { color: var(--danger); }
+  .stat-val.combo { color: var(--accent); }
+
+  /* Defense Line */
+  #defenseLine {
+    position: absolute;
+    bottom: 76px;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--danger), transparent);
+    box-shadow: 0 0 12px var(--danger);
+    z-index: 3;
+  }
+
+  /* Bottom Typing Dock */
+  #typingDock {
+    position: absolute;
+    bottom: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(560px, 92%);
+    z-index: 12;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+
+  #wordInput {
+    width: 100%;
+    padding: 12px 20px;
+    font-size: 1.3rem;
+    font-family: var(--font-mono);
+    font-weight: 700;
+    text-align: center;
+    letter-spacing: 2px;
+    color: var(--primary);
+    background: var(--bg-panel);
+    border: 2px solid var(--primary);
+    border-radius: 12px;
+    outline: none;
+    box-shadow: 0 0 20px rgba(0, 243, 255, 0.25);
+  }
+
+  #wordInput::placeholder {
+    color: var(--text-muted);
+    font-size: 0.92rem;
+    letter-spacing: 1px;
+  }
+
+  /* Falling Words */
+  .word-entity {
+    position: absolute;
+    transform: translateX(-50%);
+    padding: 6px 14px;
+    background: var(--bg-panel);
+    border: 1px solid var(--border-glow);
+    border-radius: 8px;
+    font-family: var(--font-mono);
+    font-size: 1.15rem;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    white-space: nowrap;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.6);
+    z-index: 5;
+    transition: border-color 0.1s;
+  }
+
+  .word-entity.targeted {
+    border: 2px solid var(--accent);
+    box-shadow: 0 0 16px rgba(255, 215, 0, 0.5);
+    z-index: 7;
+  }
+
+  .word-entity.boss {
+    border: 2px solid var(--secondary);
+    background: rgba(50, 8, 32, 0.95);
+    font-size: 1.35rem;
+    padding: 8px 18px;
+    box-shadow: 0 0 22px rgba(255, 0, 127, 0.6);
+  }
+
+  .word-entity.freeze {
+    border-color: #00e5ff;
+    color: #b3f7ff;
+  }
+
+  .word-entity.double {
+    border-color: var(--accent);
+    color: #fff3b0;
+  }
+
+  .word-entity.sabotage {
+    border: 2px solid var(--danger);
+    background: rgba(70, 5, 18, 0.95);
+    animation: pulseDanger 0.7s infinite alternate;
+  }
+
+  @keyframes pulseDanger {
+    from { box-shadow: 0 0 8px var(--danger); }
+    to { box-shadow: 0 0 22px var(--danger); }
+  }
+
+  .char-matched {
+    color: var(--success);
+    text-shadow: 0 0 8px var(--success);
+  }
+
+  .char-remaining {
+    color: var(--text-main);
+  }
+
+  .boss-hp {
+    height: 4px;
+    background: rgba(255,255,255,0.15);
+    border-radius: 2px;
+    margin-top: 4px;
+    overflow: hidden;
+  }
+
+  .boss-hp-fill {
+    height: 100%;
+    background: var(--secondary);
+    transition: width 0.15s;
+  }
+
+  /* Overlays & Modals */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 7, 16, 0.86);
+    backdrop-filter: blur(8px);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 30;
+    padding: 20px;
+  }
+
+  .overlay.hidden {
+    display: none;
+  }
+
+  .panel-card {
+    background: var(--bg-panel);
+    border: 1px solid var(--border-glow);
+    border-radius: 16px;
+    padding: 28px 32px;
+    width: min(760px, 96%);
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: 0 12px 48px rgba(0, 0, 0, 0.75);
+    text-align: center;
+  }
+
+  .panel-title {
+    font-size: 2rem;
+    font-weight: 900;
+    letter-spacing: 2px;
+    margin-bottom: 6px;
+    background: linear-gradient(90deg, var(--primary), var(--secondary));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .panel-sub {
+    color: var(--text-muted);
+    font-size: 0.92rem;
+    margin-bottom: 20px;
+  }
+
+  .section-label {
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--text-muted);
+    margin: 14px 0 8px;
+    font-weight: 700;
+  }
+
+  .btn-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .choice-btn {
+    background: var(--bg-card);
+    border: 1px solid var(--border-glow);
+    color: var(--text-main);
+    padding: 12px 14px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 0.92rem;
+    transition: all 0.2s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .choice-btn span.desc {
+    font-size: 0.74rem;
+    font-weight: 400;
+    color: var(--text-muted);
+  }
+
+  .choice-btn:hover {
+    border-color: var(--primary);
+    transform: translateY(-2px);
+  }
+
+  .choice-btn.selected {
+    background: rgba(0, 243, 255, 0.16);
+    border: 2px solid var(--primary);
+    box-shadow: 0 0 16px rgba(0, 243, 255, 0.25);
+  }
+
+  .primary-btn {
+    background: linear-gradient(90deg, var(--primary), var(--secondary));
+    color: #050710;
+    border: none;
+    padding: 14px 28px;
+    border-radius: 10px;
+    font-size: 1.05rem;
+    font-weight: 900;
+    letter-spacing: 1.5px;
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: transform 0.15s, box-shadow 0.15s;
+    margin-top: 10px;
+  }
+
+  .primary-btn:hover {
+    transform: scale(1.03);
+    box-shadow: 0 0 24px rgba(0, 243, 255, 0.45);
+  }
+
+  .secondary-btn {
+    background: var(--bg-card);
+    color: var(--text-main);
+    border: 1px solid var(--border-glow);
+    padding: 12px 22px;
+    border-radius: 10px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: 10px;
+    transition: all 0.2s;
+  }
+
+  .secondary-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .action-row {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 12px;
+  }
+
+  /* Active Perks Indicator */
+  .perks-bar {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin: 10px 0;
+  }
+
+  .perk-badge {
+    background: rgba(0, 255, 136, 0.12);
+    border: 1px solid var(--success);
+    color: var(--success);
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 0.78rem;
+    font-weight: 700;
+  }
+
+  /* 1v1 Lobby Styling */
+  .lobby-split {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    text-align: left;
+    margin-top: 12px;
+  }
+
+  @media (max-width: 680px) {
+    .lobby-split { grid-template-columns: 1fr; }
+    #battleLayout.split-active { flex-direction: column; }
+    #battleLayout.split-active #arena { flex: 0 0 58%; border-right: none; border-bottom: 2px solid var(--border-glow); }
+    #battleLayout.split-active #opponentSplitPanel { flex: 0 0 42%; }
+  }
+
+  .lobby-box {
+    background: var(--bg-card);
+    border: 1px solid var(--border-glow);
+    border-radius: 12px;
+    padding: 16px;
+  }
+
+  .input-field {
+    width: 100%;
+    padding: 10px 12px;
+    background: var(--bg-main);
+    border: 1px solid var(--border-glow);
+    border-radius: 8px;
+    color: var(--text-main);
+    font-size: 0.95rem;
+    margin-bottom: 10px;
+    outline: none;
+  }
+
+  .input-field:focus {
+    border-color: var(--primary);
+  }
+
+  .room-list {
+    max-height: 180px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  .room-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--bg-main);
+    border: 1px solid var(--border-glow);
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 0.85rem;
+  }
+
+  .code-display {
+    font-family: var(--font-mono);
+    font-size: 1.8rem;
+    font-weight: 900;
+    letter-spacing: 6px;
+    color: var(--accent);
+    background: var(--bg-main);
+    padding: 10px 20px;
+    border-radius: 10px;
+    border: 1px dashed var(--accent);
+    display: inline-block;
+    margin: 10px 0;
+  }
+
+  /* Shop Grid */
+  .shop-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 12px;
+    text-align: left;
+    margin-top: 10px;
+  }
+
+  .shop-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-glow);
+    border-radius: 10px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .shop-card h4 {
+    font-size: 0.95rem;
+    color: var(--primary);
+  }
+
+  .shop-card p {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    line-height: 1.35;
+  }
+
+  /* Reward Summary Table */
+  .reward-box {
+    background: var(--bg-card);
+    border: 1px solid var(--accent);
+    border-radius: 12px;
+    padding: 14px 18px;
+    margin: 14px auto;
+    max-width: 440px;
+    text-align: left;
+  }
+
+  .reward-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 5px 0;
+    font-size: 0.9rem;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+
+  .reward-row.total {
+    border-bottom: none;
+    padding-top: 10px;
+    font-weight: 900;
+    font-size: 1.05rem;
+    color: var(--accent);
+  }
+
+  #statusToast {
+    position: absolute;
+    top: 66px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--bg-panel);
+    border: 1px solid var(--primary);
+    color: var(--primary);
+    padding: 6px 16px;
+    border-radius: 20px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    z-index: 25;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s;
+  }
+
+  #statusToast.show {
+    opacity: 1;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <h1>ZUKIBARA TYPE DEFENSE</h1>
+  </div>
+  <div class="header-right">
+    <div class="zp-pill" id="headerZpDisplay">⚡ 0 ZP</div>
+    <div class="theme-group">
+      <button type="button" class="btn-sm active" id="themeCyberBtn">Cyberpunk</button>
+      <button type="button" class="btn-sm" id="themeMatrixBtn">Matrix</button>
+      <button type="button" class="btn-sm" id="themeSynthBtn">Synthwave</button>
+    </div>
+  </div>
+</header>
+
+<div id="battleLayout">
+  <div id="arena">
+    <canvas id="fxCanvas"></canvas>
+    <div id="statusToast">Online Dictionary Connected</div>
+
+    <div id="spectatorBanner">
+      💀 YOUR HEALTH REACHED 0 — SPECTATING OPPONENT UNTIL MATCH ENDS...
+    </div>
+
+    <!-- Active Match HUD -->
+    <div id="hud">
+      <div class="hud-box">
+        <div class="stat-item">
+          <span class="stat-label">Score</span>
+          <span class="stat-val" id="hudScore">0</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">WPM</span>
+          <span class="stat-val" id="hudWpm">0</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">Accuracy</span>
+          <span class="stat-val" id="hudAcc">100%</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">Combo</span>
+          <span class="stat-val combo" id="hudCombo">0x</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label" id="hudLifeLabel">Lives</span>
+          <span class="stat-val lives" id="hudLives">5</span>
+        </div>
+        <button type="button" class="btn-sm" id="pauseBtn">PAUSE</button>
+      </div>
+    </div>
+
+    <div id="defenseLine"></div>
+
+    <!-- Typing Input -->
+    <div id="typingDock">
+      <input type="text" id="wordInput" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="TYPE FALLING ENGLISH WORDS HERE..." />
+    </div>
+  </div>
+
+  <!-- Tetris-Style Live Opponent Split Screen -->
+  <aside id="opponentSplitPanel">
+    <div class="opp-panel-header">
+      <div class="opp-identity">
+        <span class="opp-name-text" id="oppNameLabel">OPPONENT</span>
+        <span class="opp-title-badge" id="oppTitleBadge">CHALLENGER</span>
+      </div>
+      <div class="opp-stats-strip">
+        <div class="opp-mini-stat">
+          <span class="opp-mini-label">Score</span>
+          <span class="opp-mini-val" style="color: var(--secondary);" id="oppScore">0</span>
+        </div>
+        <div class="opp-mini-stat">
+          <span class="opp-mini-label">WPM</span>
+          <span class="opp-mini-val" id="oppWpm">0</span>
+        </div>
+        <div class="opp-mini-stat">
+          <span class="opp-mini-label">Combo</span>
+          <span class="opp-mini-val combo" id="oppCombo">0x</span>
+        </div>
+        <div class="opp-mini-stat">
+          <span class="opp-mini-label">Lives</span>
+          <span class="opp-mini-val lives" id="oppLives">5</span>
+        </div>
+      </div>
+    </div>
+
+    <div id="oppMiniViewport">
+      <canvas id="oppFxCanvas"></canvas>
+      <div id="oppDefenseLine"></div>
+      <div class="opp-typing-pill" id="oppTypingStatus">Typing: <span>...</span></div>
+    </div>
+  </aside>
+</div>
+
+<!-- MAIN MENU OVERLAY -->
+<div class="overlay" id="menuOverlay">
+  <div class="panel-card">
+    <div class="panel-title">ZUKIBARA TYPE DEFENSE</div>
+    <p class="panel-sub">Non-Repeating English Word Stream • Solo & Split-Screen 1v1 Battles • Zuki Points Armory</p>
+    <div id="equippedTitleBadge" style="color: var(--accent); font-weight: 800; font-size: 0.85rem; margin-bottom: 10px;">
+      TITLE: ROOKIE DEFENDER
+    </div>
+
+    <div class="section-label">1. Select Game Mode</div>
+    <div class="btn-grid">
+      <button type="button" class="choice-btn selected" id="modeArcadeBtn">
+        🛡️ ARCADE DEFENSE
+        <span class="desc">Endless waves, Boss Words & Power-ups</span>
+      </button>
+      <button type="button" class="choice-btn" id="modeSprintBtn">
+        ⏱️ 1-MINUTE SPRINT
+        <span class="desc">60-second peak WPM & accuracy challenge</span>
+      </button>
+      <button type="button" class="choice-btn" id="modeMultiBtn">
+        ⚔️ 1v1 ONLINE BATTLE
+        <span class="desc">Split-screen live view & Sabotage words</span>
+      </button>
+    </div>
+
+    <div id="soloDiffSection">
+      <div class="section-label">2. Select Difficulty</div>
+      <div class="btn-grid">
+        <button type="button" class="choice-btn" id="diffEasyBtn">
+          EASY
+          <span class="desc">Short words • Gentle speed</span>
+        </button>
+        <button type="button" class="choice-btn selected" id="diffMedBtn">
+          MEDIUM
+          <span class="desc">Balanced pace • Boss words</span>
+        </button>
+        <button type="button" class="choice-btn" id="diffHardBtn">
+          HARD
+          <span class="desc">Long vocabulary • Rapid drop</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="perks-bar" id="activePerksBar"></div>
+
+    <div class="action-row">
+      <button type="button" class="primary-btn" id="startBattleBtn">START BATTLE</button>
+      <button type="button" class="secondary-btn" id="openShopBtn">🛒 ZUKI SHOP</button>
+    </div>
+  </div>
+</div>
+
+<!-- 1v1 MULTIPLAYER LOBBY OVERLAY -->
+<div class="overlay hidden" id="lobbyOverlay">
+  <div class="panel-card">
+    <div class="panel-title">1v1 ONLINE ARENA</div>
+    <p class="panel-sub">Create a public match visible to other players or host a private room with a Room Code.</p>
+
+    <div style="max-width: 360px; margin: 0 auto 12px;">
+      <input type="text" id="playerNameInput" class="input-field" maxlength="16" placeholder="Enter your Pilot Nickname..." value="ZukiPilot" />
+    </div>
+
+    <div id="lobbyBrowserView" class="lobby-split">
+      <div class="lobby-box">
+        <h3 style="color: var(--primary); margin-bottom: 10px; font-size: 1rem;">Create 1v1 Room</h3>
+        <div class="btn-grid" style="grid-template-columns: 1fr 1fr;">
+          <button type="button" class="choice-btn selected" id="roomPublicBtn">
+            🌍 PUBLIC
+            <span class="desc">Listed in lobby</span>
+          </button>
+          <button type="button" class="choice-btn" id="roomPrivateBtn">
+            🔒 PRIVATE
+            <span class="desc">Code invite only</span>
+          </button>
+        </div>
+        <button type="button" class="primary-btn" style="width: 100%;" id="createRoomBtn">+ CREATE ROOM</button>
+
+        <hr style="border-color: rgba(255,255,255,0.1); margin: 14px 0;">
+        <h4 style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 6px;">Join via Custom Room Code</h4>
+        <div style="display: flex; gap: 8px;">
+          <input type="text" id="joinCodeInput" class="input-field" maxlength="4" placeholder="CODE (e.g. A7K9)" style="text-transform: uppercase; margin-bottom: 0; font-family: var(--font-mono);" />
+          <button type="button" class="btn-sm" style="padding: 0 16px;" id="joinByCodeBtn">JOIN</button>
+        </div>
+      </div>
+
+      <div class="lobby-box">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+          <h3 style="color: var(--secondary); font-size: 1rem;">Open Public Rooms</h3>
+          <button type="button" class="btn-sm" id="refreshRoomsBtn">↻ Refresh</button>
+        </div>
+        <div class="room-list" id="publicRoomList">
+          <div style="color: var(--text-muted); font-size: 0.82rem; padding: 16px 0; text-align: center;">
+            Searching for open rooms...
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Waiting Room View -->
+    <div id="waitingRoomView" class="hidden" style="margin-top: 12px;">
+      <p style="color: var(--text-muted); font-size: 0.88rem;">SHARE THIS ROOM CODE WITH YOUR OPPONENT:</p>
+      <div class="code-display" id="activeRoomCode">----</div>
+      <div>
+        <button type="button" class="btn-sm" id="copyRoomCodeBtn">📋 Copy Room Code</button>
+      </div>
+      <div style="margin: 18px 0; padding: 14px; background: var(--bg-card); border-radius: 10px; border: 1px solid var(--border-glow);">
+        <div id="waitingStatusText" style="font-weight: 700; color: var(--primary);">Waiting for challenger to join...</div>
+        <div id="challengerInfoText" style="font-size: 0.85rem; color: var(--text-muted); margin-top: 4px;"></div>
+      </div>
+      <div class="action-row">
+        <button type="button" class="primary-btn hidden" id="hostStartMatchBtn">START 1v1 BATTLE NOW!</button>
+        <button type="button" class="secondary-btn" id="leaveRoomBtn">Leave Room</button>
+      </div>
+    </div>
+
+    <div class="action-row" id="lobbyBackRow">
+      <button type="button" class="secondary-btn" id="backToMenuFromLobbyBtn">← Back to Main Menu</button>
+    </div>
+  </div>
+</div>
+
+<!-- ZUKI SHOP OVERLAY -->
+<div class="overlay hidden" id="shopOverlay">
+  <div class="panel-card">
+    <div class="panel-title">🛒 ZUKI POINTS ARMORY</div>
+    <p class="panel-sub">Spend your earned Zuki Points (ZP) on Laser Beams, Player Titles & Starting Perks</p>
+    <div class="zp-pill" id="shopZpDisplay" style="display: inline-flex; margin-bottom: 12px;">⚡ 0 ZP</div>
+
+    <div class="section-label">Laser Beam Effects</div>
+    <div class="shop-grid" id="shopLasersGrid"></div>
+
+    <div class="section-label">Player Titles (Shown in 1v1 Lobbies & Split Screen)</div>
+    <div class="shop-grid" id="shopTitlesGrid"></div>
+
+    <div class="section-label">Consumable Starting Perks (Next Match)</div>
+    <div class="shop-grid" id="shopPerksGrid"></div>
+
+    <div class="action-row">
+      <button type="button" class="secondary-btn" id="closeShopBtn">← Back to Menu</button>
+    </div>
+  </div>
+</div>
+
+<!-- PAUSE OVERLAY -->
+<div class="overlay hidden" id="pauseOverlay">
+  <div class="panel-card" style="max-width: 420px;">
+    <div class="panel-title">PAUSED</div>
+    <p class="panel-sub">Press RESUME or ESC to continue defending.</p>
+    <div class="action-row">
+      <button type="button" class="primary-btn" id="resumeBtn">RESUME</button>
+      <button type="button" class="secondary-btn" id="quitMatchBtn">QUIT TO MENU</button>
+    </div>
+  </div>
+</div>
+
+<!-- GAME OVER / MATCH REWARDS OVERLAY -->
+<div class="overlay hidden" id="gameOverOverlay">
+  <div class="panel-card" style="max-width: 520px;">
+    <div class="panel-title" id="resultHeading">MISSION COMPLETE</div>
+    <p class="panel-sub" id="resultSubheading">Defense perimeter breached</p>
+
+    <div class="btn-grid" style="grid-template-columns: repeat(3, 1fr); margin-top: 10px;">
+      <div class="lobby-box" style="text-align: center; padding: 10px;">
+        <div class="stat-label">Final Score</div>
+        <div class="stat-val" id="endScore">0</div>
+      </div>
+      <div class="lobby-box" style="text-align: center; padding: 10px;">
+        <div class="stat-label">Peak WPM</div>
+        <div class="stat-val" id="endWpm">0</div>
+      </div>
+      <div class="lobby-box" style="text-align: center; padding: 10px;">
+        <div class="stat-label">Words Typed</div>
+        <div class="stat-val" id="endWords">0</div>
+      </div>
+    </div>
+
+    <!-- Zuki Points Breakdown -->
+    <div class="reward-box">
+      <div style="font-weight: 800; color: var(--accent); margin-bottom: 6px; font-size: 0.88rem; letter-spacing: 1px;">
+        ⚡ ZUKI POINTS EARNED
+      </div>
+      <div class="reward-row">
+        <span>Correct Words (<span id="rewWordsCount">0</span> × 5 ZP)</span>
+        <span id="rewWordsZp">+0 ZP</span>
+      </div>
+      <div class="reward-row">
+        <span>Score Conversion (10%)</span>
+        <span id="rewScoreZp">+0 ZP</span>
+      </div>
+      <div class="reward-row" id="rewWinRow" style="display: none;">
+        <span>1v1 Online Victory Bonus</span>
+        <span style="color: var(--success);">+100 ZP</span>
+      </div>
+      <div class="reward-row total">
+        <span>TOTAL REWARD</span>
+        <span id="rewTotalZp">+0 ZP</span>
+      </div>
+    </div>
+
+    <div class="action-row">
+      <button type="button" class="primary-btn" id="playAgainBtn">PLAY AGAIN</button>
+      <button type="button" class="secondary-btn" id="endToShopBtn">🛒 ZUKI SHOP</button>
+      <button type="button" class="secondary-btn" id="endToMenuBtn">MAIN MENU</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  "use strict";
+
+  // ==========================================
+  // 1. PERSISTENT PROFILE & ZUKI POINTS BANK
+  // ==========================================
+  const STORAGE_KEY = "zukibara_type_defense_v1";
+
+  const SHOP_CATALOG = {
+    lasers: [
+      { id: "cyan", name: "Default Cyan Beam", desc: "Standard high-precision neon laser.", cost: 0, color: "#00f3ff" },
+      { id: "plasma", name: "Crimson Plasma", desc: "Superheated magenta-red plasma beam.", cost: 150, color: "#ff0055" },
+      { id: "lightning", name: "Golden Lightning", desc: "High-voltage electric gold discharge.", cost: 300, color: "#ffd700" },
+      { id: "rainbow", name: "Prism Overdrive", desc: "Shifting chromatic spectrum beam.", cost: 600, color: "rainbow" }
+    ],
+    titles: [
+      { id: "rookie", name: "Rookie Defender", desc: "Standard perimeter trainee title.", cost: 0 },
+      { id: "ninja", name: "Keyboard Ninja", desc: "Swift and silent keystroke assassin.", cost: 200 },
+      { id: "demon", name: "Speed Demon", desc: "Feared across 1v1 typing arenas.", cost: 450 },
+      { id: "grandmaster", name: "Zukibara Grandmaster", desc: "Elite supreme typing champion.", cost: 900 }
+    ],
+    perks: [
+      { id: "extraLife", name: "+1 Extra Life", desc: "Start next Arcade match with 6 lives.", cost: 80 },
+      { id: "doubleStart", name: "Headstart 2x Score", desc: "Begin match with 15s of 2x points.", cost: 100 },
+      { id: "cryoStart", name: "Cryo Slow Field", desc: "Slows initial wave speed by 30%.", cost: 90 }
+    ]
+  };
+
+  let profile = loadProfile();
+
+  function loadProfile() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        return {
+          zp: Number(parsed.zp) || 0,
+          ownedLasers: Array.isArray(parsed.ownedLasers) ? parsed.ownedLasers : ["cyan"],
+          equippedLaser: parsed.equippedLaser || "cyan",
+          ownedTitles: Array.isArray(parsed.ownedTitles) ? parsed.ownedTitles : ["rookie"],
+          equippedTitle: parsed.equippedTitle || "rookie",
+          perks: parsed.perks || { extraLife: 0, doubleStart: 0, cryoStart: 0 }
+        };
+      }
+    } catch (e) {}
+    return {
+      zp: 0,
+      ownedLasers: ["cyan"],
+      equippedLaser: "cyan",
+      ownedTitles: ["rookie"],
+      equippedTitle: "rookie",
+      perks: { extraLife: 0, doubleStart: 0, cryoStart: 0 }
+    };
+  }
+
+  function saveProfile() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(profile));
+    } catch (e) {}
+    updateProfileUI();
+  }
+
+  function getTitleName(titleId) {
+    const item = SHOP_CATALOG.titles.find(t => t.id === titleId);
+    return item ? item.name.toUpperCase() : "ROOKIE DEFENDER";
+  }
+
+  function updateProfileUI() {
+    document.getElementById("headerZpDisplay").textContent = "⚡ " + profile.zp + " ZP";
+    document.getElementById("shopZpDisplay").textContent = "⚡ " + profile.zp + " ZP";
+    document.getElementById("equippedTitleBadge").textContent = "TITLE: " + getTitleName(profile.equippedTitle);
+
+    const perksBar = document.getElementById("activePerksBar");
+    perksBar.innerHTML = "";
+    if (profile.perks.extraLife > 0) {
+      perksBar.innerHTML += `<span class="perk-badge">❤️ +1 Life Ready (${profile.perks.extraLife})</span>`;
+    }
+    if (profile.perks.doubleStart > 0) {
+      perksBar.innerHTML += `<span class="perk-badge">⚡ 2x Start Ready (${profile.perks.doubleStart})</span>`;
+    }
+    if (profile.perks.cryoStart > 0) {
+      perksBar.innerHTML += `<span class="perk-badge">❄️ Cryo Field Ready (${profile.perks.cryoStart})</span>`;
+    }
+  }
+
+  // ==========================================
+  // 2. TRUE ANTI-REPEAT WORD BAG & LIVE DICTIONARY
+  // ==========================================
+  const FALLBACK_WORDS = {
+    easy: [
+      "code", "type", "fast", "neon", "play", "star", "grid", "byte", "sync", "data",
+      "wave", "ship", "fire", "core", "link", "node", "zone", "bolt", "dash", "glow",
+      "nova", "zero", "ping", "host", "port", "disk", "chip", "lamp", "wind", "spark",
+      "flux", "beam", "arc", "ion", "key", "tap", "run", "jump", "sky", "orb",
+      "ray", "jet", "fog", "mist", "ice", "sun", "moon", "tide", "rush", "step",
+      "acid", "apex", "aura", "axis", "bank", "base", "bell", "bird", "blob", "blue",
+      "blur", "boat", "body", "bomb", "bone", "book", "boom", "boot", "bore", "born",
+      "boss", "bowl", "brim", "brrr", "buck", "buff", "bulb", "bulk", "bull", "bump",
+      "burn", "buzz", "cage", "cake", "calm", "camp", "cape", "card", "care", "cart",
+      "case", "cash", "cast", "cave", "cell", "chat", "chin", "chop", "city", "clad",
+      "clam", "clan", "clap", "claw", "clay", "clip", "clod", "clog", "club", "clue",
+      "coal", "coat", "coil", "coin", "cold", "colt", "coma", "comb", "cone", "cook",
+      "cool", "coop", "cope", "copy", "cord", "cork", "corn", "cost", "cozy", "crab",
+      "crag", "cram", "crew", "crib", "crop", "crow", "cube", "cuff", "curb", "curd",
+      "cure", "curl", "cusp", "cute", "cyst", "dame", "damp", "dare", "dark", "dart",
+      "date", "dawn", "daze", "dead", "deaf", "deal", "dean", "dear", "debt", "deck",
+      "deed", "deem", "deep", "deer", "demo", "dent", "deny", "desk", "dial", "dice",
+      "diet", "digs", "dime", "dine", "ding", "dire", "dirt", "disc", "dish", "dive",
+      "dock", "does", "doge", "dole", "doll", "dome", "done", "doom", "door", "dope",
+      "dose", "dote", "dove", "down", "doze", "drab", "drag", "dram", "draw", "drew",
+      "drip", "drop", "drum", "dual", "dubs", "duck", "dude", "duel", "duet", "duke",
+      "dull", "duly", "dumb", "dump", "dune", "dung", "dunk", "duos", "dusk", "dust",
+      "duty", "dyed", "each", "earl", "earn", "ease", "east", "easy", "eats", "echo",
+      "edge", "edgy", "edit", "eels", "eggs", "egos", "elks", "elms", "else", "emit",
+      "ends", "envy", "epic", "eras", "even", "ever", "evil", "exam", "exec", "exit",
+      "expo", "eyed", "eyes", "face", "fact", "fade", "fail", "fair", "fake", "fall",
+      "fame", "fang", "fare", "farm", "fast", "fate", "fawn", "faze", "fear", "feat",
+      "feed", "feel", "fees", "feet", "fell", "felt", "fend", "fern", "fest", "feud",
+      "fiat", "fibs", "fief", "fife", "figs", "file", "fill", "film", "find", "fine",
+      "fink", "fins", "fire", "firm", "fish", "fist", "fits", "five", "flab", "flag",
+      "flak", "flan", "flap", "flat", "flaw", "flax", "flay", "flea", "fled", "flee",
+      "flew", "flex", "flip", "flit", "floe", "flog", "flop", "flow", "flub", "flue",
+      "flux", "foal", "foam", "foes", "foil", "fold", "folk", "fond", "font", "food",
+      "fool", "foot", "ford", "fore", "fork", "form", "fort", "foul", "four", "fowl",
+      "frat", "fray", "free", "fret", "frog", "from", "fuel", "full", "fume", "fund",
+      "funk", "furl", "fury", "fuse", "fuss", "fuze", "fuzz", "gabs", "gaff", "gage",
+      "gags", "gain", "gait", "gala", "gale", "gall", "game", "gamy", "gang", "gape",
+      "garb", "gash", "gasp", "gate", "gave", "gawk", "gaze", "gear", "geed", "geek",
+      "gems", "gene", "germ", "geta", "gets", "gift", "gild", "gill", "gilt", "gimp",
+      "gird", "girl", "girt", "gist", "give", "glad", "glee", "glen", "glib", "glob",
+      "glom", "glop", "glow", "glue", "glug", "glum", "glut", "gnat", "gnaw", "goad",
+      "goal", "goat", "gobs", "gods", "goes", "gold", "golf", "gone", "gong", "good",
+      "goof", "goon", "gore", "gory", "gosh", "gout", "gown", "grab", "grad", "gram",
+      "gray", "grew", "grey", "grid", "grim", "grin", "grip", "grit", "grog", "grow",
+      "grub", "guff", "gulf", "gull", "gulp", "gums", "gunk", "guru", "gush", "gust",
+      "guts", "guys", "gyms", "hack", "haft", "hags", "hail", "hair", "hake", "hale",
+      "half", "hall", "halo", "halt", "hams", "hand", "hang", "hank", "hard", "hare",
+      "hark", "harm", "harp", "hart", "hash", "hasp", "haste", "hate", "hath", "hats",
+      "haul", "have", "hawk", "haze", "hazy", "head", "heal", "heap", "hear", "heat",
+      "heck", "heed", "heel", "heft", "heir", "held", "hell", "helm", "help", "hemp",
+      "hems", "hens", "herb", "herd", "here", "hero", "hers", "hewn", "hick", "hide",
+      "high", "hike", "hill", "hilt", "hind", "hint", "hips", "hire", "hiss", "hits",
+      "hive", "hoax", "hobo", "hocks", "hoed", "hoes", "hogs", "hold", "hole", "holy",
+      "home", "homy", "hone", "honk", "hood", "hoof", "hook", "hoop", "hoot", "hope",
+      "horn", "hose", "host", "hour", "hove", "howl", "hubs", "huck", "hues", "huff",
+      "huge", "hugs", "hulk", "hull", "hump", "hums", "hung", "hunk", "hunt", "hurl",
+      "hurt", "hush", "husk", "huts", "hymn", "hype", "hypo", "ibex", "ibis", "iced",
+      "ices", "icky", "icon", "idea", "ides", "idle", "idly", "idol", "iffy", "ills",
+      "imam", "imps", "inch", "info", "inks", "inky", "inns", "into", "ions", "iota",
+      "iris", "iron", "isle", "itch", "item", "jabs", "jack", "jade", "jags", "jail",
+      "jake", "jamb", "jams", "jane", "jape", "jars", "jaws", "jays", "jazz", "jean",
+      "jeep", "jeer", "jees", "jell", "jerk", "jest", "jets", "jibe", "jigs", "jilt",
+      "jinx", "jive", "jobs", "jock", "joey", "jogs", "john", "join", "joke", "jolt",
+      "josh", "jots", "jowl", "joys", "judo", "jugs", "juicy", "jump", "june", "junk",
+      "jury", "just", "jute", "juts", "kale", "keel", "keen", "keep", "kegs", "kelp",
+      "keno", "kept", "kern", "keys", "khan", "kick", "kids", "kill", "kiln", "kilo",
+      "kilt", "kind", "king", "kink", "kiss", "kite", "kith", "kits", "knee", "knew",
+      "knit", "knob", "knot", "know", "kudo", "labs", "lace", "lack", "lacy", "lade",
+      "lads", "lady", "lags", "laid", "lain", "lair", "lake", "lamb", "lame", "lamp",
+      "land", "lane", "lank", "laps", "lard", "lark", "lash", "lass", "last", "late",
+      "lath", "laud", "lava", "lawn", "laws", "lays", "lazy", "lead", "leaf", "leak",
+      "lean", "leap", "leek", "leer", "lees", "left", "legs", "leis", "lend", "lens",
+      "lent", "less", "lest", "lets", "levy", "lewd", "liar", "lice", "lick", "lids",
+      "lied", "lien", "lies", "lieu", "life", "lift", "like", "lilt", "lily", "limb",
+      "lime", "limn", "limo", "limp", "line", "ling", "link", "lint", "lion", "lips",
+      "lisp", "list", "lite", "live", "load", "loaf", "loam", "loan", "lobe", "lobs",
+      "loco", "lode", "loft", "loge", "logo", "logs", "logy", "loin", "loll", "lone",
+      "long", "look", "loom", "loon", "loop", "loot", "lope", "lord", "lore", "lose",
+      "loss", "lost", "lots", "loud", "lout", "love", "lows", "lube", "luck", "luge",
+      "lugs", "lull", "lump", "luna", "lune", "lung", "lunk", "lure", "lurk", "lush",
+      "lust", "lute", "lynx", "lyre", "mace", "made", "mage", "magi", "maid", "mail",
+      "maim", "main", "make", "male", "mall", "malt", "mama", "mane", "many", "maps",
+      "mare", "mark", "marl", "mars", "mart", "mash", "mask", "mass", "mast", "mate",
+      "math", "mats", "maul", "maws", "maxi", "mayo", "maze", "mazy", "mead", "meal",
+      "mean", "meat", "meek", "meet", "meld", "melt", "memo", "mend", "menu", "meow",
+      "mere", "mesa", "mesh", "mess", "meta", "mete", "mewl", "mews", "mica", "mice",
+      "mics", "mien", "miff", "mike", "mild", "mile", "milk", "mill", "mime", "mind",
+      "mine", "mini", "mink", "mint", "minx", "mire", "miry", "miss", "mist", "mite",
+      "mitt", "moan", "moat", "mobs", "mock", "mode", "mods", "mojo", "mold", "mole",
+      "moll", "molt", "moms", "monk", "mono", "mood", "moon", "moor", "moos", "moot",
+      "mope", "mops", "more", "morn", "moss", "most", "mote", "moth", "move", "mown",
+      "mows", "much", "muck", "muds", "muff", "mugs", "mule", "mull", "mums", "murk",
+      "muse", "mush", "musk", "muss", "must", "mute", "mutt", "myna", "myth", "nabs",
+      "nags", "naif", "nail", "name", "nape", "naps", "narc", "nark", "nary", "navy",
+      "near", "neat", "neck", "need", "neon", "nerd", "nest", "nets", "news", "newt",
+      "next", "nibs", "nice", "nick", "nigh", "nill", "nils", "nine", "nips", "nits",
+      "node", "nods", "noel", "noes", "nogs", "noir", "nome", "none", "nook", "noon",
+      "nope", "norm", "nose", "nosy", "note", "noun", "nova", "nude", "nuke", "null",
+      "numb", "nuns", "nuts", "oafs", "oaks", "oars", "oath", "oats", "obey", "obis",
+      "bits", "odds", "odes", "odor", "ogre", "oils", "oily", "okay", "okras", "olds",
+      "omen", "omit", "once", "ones", "only", "onto", "onus", "ooze", "oozy", "opal",
+      "open", "opts", "opus", "oral", "orbs", "orby", "orca", "ores", "orgy", "ouch",
+      "ours", "oust", "outs", "ouzel", "oven", "over", "owed", "owes", "owls", "owns",
+      "oxen", "pace", "pack", "pact", "pads", "page", "paid", "pail", "pain", "pair",
+      "pale", "pall", "palm", "pals", "pane", "pang", "pans", "pant", "papa", "pare",
+      "park", "part", "pass", "past", "pate", "path", "pats", "pave", "pawn", "paws",
+      "pays", "peak", "peal", "pear", "peas", "peat", "peck", "peed", "peek", "peel",
+      "peep", "peer", "pees", "pegs", "pelt", "pend", "pens", "pent", "peon", "peps",
+      "perk", "perm", "pert", "pest", "pets", "pews", "phew", "phiz", "phon", "phot",
+      "pick", "pied", "pier", "pies", "pigs", "pike", "pile", "pill", "pimp", "pine",
+      "ping", "pink", "pins", "pint", "piny", "pion", "pipe", "pips", "pish", "piss",
+      "pita", "pith", "pits", "pity", "plan", "plat", "play", "plea", "pled", "plew",
+      "plex", "plod", "plop", "plot", "plow", "ploy", "plug", "plum", "plus", "pock",
+      "pods", "poem", "poet", "poke", "poky", "pole", "poll", "polo", "pols", "poly",
+      "pomp", "pond", "pone", "pong", "pons", "pony", "pooch", "poof", "pooh", "pool",
+      "poop", "poor", "pope", "pops", "pore", "pork", "porn", "port", "pose", "posh",
+      "post", "posy", "pots", "pouf", "pour", "pout", "pows", "pram", "prat", "pray",
+      "prep", "prey", "prig", "prim", "prod", "prof", "prom", "prop", "pros", "prow",
+      "prude", "prys", "psst", "pubs", "puce", "puck", "puds", "puff", "pugs", "puke",
+      "pull", "pulp", "puls", "pulu", "puma", "pump", "punk", "puns", "punt", "puny",
+      "pupa", "pups", "pure", "purl", "purr", "push", "puss", "puts", "putt", "pyre",
+      "quad", "quag", "quai", "quay", "qubyte", "quid", "quin", "quip", "quit", "quiz",
+      "race", "rack", "racy", "raft", "raga", "rage", "rags", "raid", "rail", "rain",
+      "rake", "rale", "rami", "ramp", "rams", "rang", "rank", "rant", "rape", "raps",
+      "rapt", "rare", "rash", "rasp", "rate", "rats", "rave", "raws", "rays", "raze",
+      "razz", "read", "real", "ream", "reap", "rear", "rebs", "reck", "redo", "reds",
+      "reed", "reef", "reek", "reel", "refs", "reft", "rein", "rely", "rend", "rent",
+      "repo", "repp", "reps", "rest", "rets", "ribs", "rice", "rich", "rick", "ride",
+      "rids", "rife", "riff", "rift", "rigs", "rile", "rill", "rime", "rims", "rimy",
+      "rind", "ring", "rink", "riot", "ripe", "rips", "rise", "risk", "rite", "ritz",
+      "road", "roam", "roan", "roar", "robe", "robs", "rock", "rode", "rods", "roes",
+      "roil", "role", "roll", "romp", "rood", "roof", "rook", "room", "root", "rope",
+      "ropy", "rose", "rosy", "rota", "rote", "roto", "rots", "rout", "rove", "rows",
+      "rube", "rubs", "ruby", "ruck", "rude", "rued", "ruer", "rues", "ruff", "rugs",
+      "ruin", "rule", "rump", "rums", "rune", "rung", "runs", "runt", "ruse", "rush",
+      "rusk", "rust", "ruts", "ryes", "sack", "sacs", "safe", "saga", "sage", "sago",
+      "sags", "sagy", "said", "sail", "sake", "sale", "salt", "same", "sand", "sane",
+      "sang", "sank", "sans", "saps", "sari", "sark", "sash", "sass", "sate", "save",
+      "sawn", "saws", "says", "scab", "scad", "scag", "scam", "scan", "scar", "scat",
+      "seal", "seam", "sear", "seas", "seat", "sect", "seed", "seek", "seem", "seen",
+      "seep", "seer", "sees", "self", "sell", "semi", "send", "sent", "sept", "sera",
+      "serf", "sets", "sewn", "sews", "sexy", "shad", "shag", "shah", "sham", "shat",
+      "shaw", "shay", "shed", "shes", "shew", "shim", "shin", "ship", "shiv", "shmo",
+      "shod", "shoe", "shog", "shoo", "shop", "shot", "show", "shri", "shul", "shun",
+      "shut", "sibs", "sick", "side", "sift", "sigh", "sign", "sika", "sike", "sild",
+      "silk", "sill", "silo", "silt", "simps", "sine", "sing", "sink", "sins", "sipe",
+      "sips", "sire", "sirs", "site", "sith", "sits", "size", "sizy", "skag", "skas",
+      "skat", "skee", "skeg", "skep", "skew", "skid", "skim", "skin", "skip", "skis",
+      "skit", "skua", "slab", "slag", "slam", "slap", "slat", "slaw", "slay", "sled",
+      "slew", "slid", "slim", "slip", "slit", "slob", "sloe", "slog", "slop", "slot",
+      "slow", "slub", "slue", "slug", "slum", "slur", "slut", "smew", "smit", "smog",
+      "smug", "smut", "snag", "snap", "snaw", "sned", "snib", "snip", "snit", "snob",
+      "snog", "snot", "snow", "snub", "snug", "soak", "soap", "soar", "sobs", "sock",
+      "soda", "sods", "sofa", "soft", "soil", "sold", "sole", "soli", "solo", "sols",
+      "soma", "some", "sone", "song", "sons", "soon", "soot", "soph", "sops", "sore",
+      "sori", "sort", "soth", "sots", "soul", "soup", "sour", "sown", "sows", "soya",
+      "soys", "spae", "spam", "span", "spar", "spas", "spat", "spay", "spaz", "spec",
+      "sped", "spew", "spic", "spik", "spin", "spit", "spiv", "spot", "spry", "spud",
+      "spue", "spun", "spur", "stab", "stag", "star", "stat", "staw", "stay", "stem",
+      "step", "stet", "stew", "stey", "stir", "stoa", "stob", "stop", "stot", "stow",
+      "stub", "stud", "stun", "stye", "suba", "subs", "such", "suck", "sudd", "suds",
+      "sued", "suer", "sues", "suet", "sugi", "suit", "sulk", "sulu", "sumo", "sump",
+      "sums", "sung", "sunk", "suns", "supe", "sups", "suqs", "sura", "surd", "sure",
+      "surf", "swab", "swag", "swam", "swan", "swap", "swat", "sway", "swig", "swim",
+      "swob", "swop", "swot", "swum", "sybo", "syce", "syke", "syli", "sync", "syne",
+      "syph", "tabs", "tabu", "tach", "tack", "taco", "tact", "tads", "tael", "tags",
+      "tail", "tain", "taka", "take", "takt", "tala", "talc", "tale", "tali", "talk",
+      "tall", "tame", "tamp", "tams", "tang", "tank", "tans", "taos", "tape", "taps",
+      "tare", "tarn", "taro", "tarp", "tars", "tart", "task", "tass", "tate", "tats",
+      "taut", "tavs", "taws", "taxa", "taxi", "teak", "teal", "team", "tear", "teas",
+      "teat", "tech", "teds", "teed", "teel", "teem", "teen", "tees", "teff", "tegg",
+      "tegs", "tela", "tele", "tell", "tels", "temp", "tend", "tens", "tent", "term",
+      "tern", "test", "teth", "tets", "tews", "text", "thal", "than", "that", "thaw",
+      "thee", "them", "then", "thew", "they", "thig", "thin", "thio", "thir", "this",
+      "thou", "thro", "thru", "thud", "thug", "thus", "tick", "tide", "tidy", "tied",
+      "tier", "ties", "tiff", "tike", "tiki", "tile", "till", "tils", "tilt", "time",
+      "tine", "ting", "tins", "tint", "tiny", "tipi", "tips", "tire", "tirl", "tiro",
+      "titi", "tits", "tivy", "toad", "toby", "tods", "tody", "toea", "toed", "toes",
+      "toff", "toft", "tofu", "toga", "togs", "toil", "toit", "toke", "tola", "told",
+      "tole", "toll", "tolu", "tomb", "tome", "toms", "tone", "tong", "tons", "tony",
+      "took", "tool", "toom", "toon", "toot", "tope", "toph", "topi", "topo", "tops",
+      "torc", "tore", "tori", "torn", "toro", "torr", "tors", "tort", "tory", "tosh",
+      "toss", "tost", "tote", "tots", "tour", "tout", "town", "tows", "towy", "toyo",
+      "toys", "trad", "tram", "trap", "tray", "tree", "tref", "trek", "tret", "trey",
+      "trig", "trim", "trio", "trip", "trod", "trog", "trop", "trot", "trow", "troy",
+      "true", "trug", "tsar", "tsks", "tuba", "tube", "tubs", "tuck", "tufa", "tuff",
+      "tuft", "tugs", "tuis", "tule", "tump", "tuna", "tune", "tung", "tuns", "tups",
+      "turd", "turf", "turk", "turn", "tush", "tusk", "tuts", "tutu", "twas", "twee",
+      "twig", "twin", "twit", "twos", "tyee", "tyer", "tyes", "tyin", "tyke", "tymp",
+      "tynd", "tyne", "type", "typo", "typp", "typy", "tyre", "tyro", "tzar", "udos",
+      "ugly", "ukes", "ulan", "ulna", "ulva", "umbo", "umps", "unai", "unau", "unbe",
+      "unco", "unde", "undo", "undy", "unit", "unto", "upas", "upby", "updo", "upon",
+      "urbs", "urds", "urea", "urge", "uric", "urns", "urps", "ursa", "urus", "used",
+      "user", "uses", "utas", "utes", "uvea", "vacs", "vagi", "vail", "vain", "vair",
+      "vale", "vamp", "vane", "vang", "vans", "vara", "vars", "vary", "vasa", "vase",
+      "vast", "vats", "vatu", "vaus", "vavs", "vaws", "veal", "veep", "veer", "vees",
+      "vega", "veil", "vein", "vela", "veld", "vell", "vena", "vend", "vent", "vera",
+      "verb", "vert", "very", "vest", "veto", "vets", "vext", "vial", "vibe", "vice",
+      "vide", "vids", "vied", "vier", "vies", "view", "viff", "vigs", "vile", "vill",
+      "vims", "vina", "vine", "vino", "viny", "viol", "vire", "virl", "visa", "vise",
+      "vita", "vite", "viva", "vive", "voes", "void", "vole", "volk", "volt", "vote",
+      "vows", "vrow", "vugg", "vugh", "vugs", "wabs", "wack", "wade", "wadi", "wads",
+      "wady", "waes", "waff", "waft", "wage", "wags", "waif", "wail", "wain", "wair",
+      "wait", "wake", "wale", "wali", "walk", "wall", "waly", "wame", "wand", "wane",
+      "wank", "wans", "want", "wany", "waps", "ward", "ware", "wark", "warm", "warn",
+      "warp", "wars", "wart", "wary", "wash", "wasp", "wast", "wats", "watt", "wauk",
+      "waul", "waur", "wave", "wavy", "wawl", "waws", "waxy", "ways", "weak", "weal",
+      "wean", "wear", "webs", "weds", "weed", "week", "weel", "ween", "weep", "weer",
+      "wees", "weet", "weft", "weir", "weka", "weld", "well", "welt", "wend", "wens",
+      "went", "wept", "were", "wert", "west", "wets", "wham", "whap", "what", "whee",
+      "when", "whet", "whew", "whey", "whid", "whig", "whim", "whin", "whip", "whir",
+      "whit", "whiz", "whoa", "whom", "whop", "whup", "whys", "wich", "wick", "wide",
+      "wife", "wigs", "wild", "wile", "will", "wilt", "wily", "wimp", "wind", "wine",
+      "wing", "wink", "wino", "wins", "winy", "wipe", "wire", "wiry", "wise", "wish",
+      "wisp", "wiss", "wist", "wite", "with", "wits", "wive", "woad", "woes", "wogs",
+      "woke", "woks", "wold", "wolf", "womb", "wonk", "wons", "wont", "wood", "woof",
+      "wool", "woos", "woot", "wops", "word", "wore", "work", "worm", "worn", "wort",
+      "wost", "wots", "wove", "wows", "wrap", "wren", "writ", "wuss", "wych", "wyes",
+      "wyle", "wynd", "wynn", "wyns", "wyte", "xyst", "yack", "yaff", "yagi", "yags",
+      "yahs", "yaks", "yald", "yams", "yang", "yank", "yaps", "yard", "yare", "yarn",
+      "yaud", "yaup", "yawl", "yawn", "yawp", "yaws", "yawy", "yays", "yean", "year",
+      "yeas", "yebo", "yech", "yegg", "yelk", "yell", "yelp", "yelt", "yens", "yeps",
+      "yerk", "yesk", "yest", "yeti", "yett", "yeuk", "yeux", "yews", "yids", "yill",
+      "yins", "yipe", "yips", "yird", "yirr", "ylem", "ylke", "yobs", "yock", "yodh",
+      "yods", "yoga", "yogh", "yogi", "yoke", "yoks", "yolk", "yond", "yoni", "yont",
+      "yoof", "yoop", "yore", "your", "yous", "yowe", "yowl", "yows", "yuan", "yuca",
+      "yuch", "yuck", "yuga", "yuks", "yule", "yups", "yurt", "yutz", "ywis", "zags",
+      "zany", "zaps", "zarf", "zeal", "zebu", "zeds", "zees", "zein", "zeks", "zeps",
+      "zerk", "zero", "zest", "zeta", "zeze", "zhos", "ziff", "zigs", "zill", "zinc",
+      "zine", "zing", "zins", "zips", "ziti", "zits", "zizz", "zobo", "zobu", "zoea",
+      "zoic", "zols", "zona", "zone", "zonk", "zoom", "zoon", "zoos", "zori", "zouk",
+      "zyme"
+    ],
+    medium: [
+      "cyber", "laser", "shield", "matrix", "stream", "socket", "server", "planet", "rocket", "orbit",
+      "vector", "binary", "system", "galaxy", "energy", "hunter", "sniper", "vortex", "beacon", "signal",
+      "cipher", "module", "engine", "turret", "fusion", "photon", "plasma", "quantum", "network", "dynamic",
+      "pulse", "radar", "relay", "prism", "helix", "titan", "blade", "drone", "astra", "comet",
+      "drift", "echo", "flare", "forge", "glyph", "haven", "lance", "mirage", "nexus", "omega",
+      "abacus", "aberration", "ablaze", "aboard", "abound", "abrake", "abroad", "abrupt", "absent", "absorb",
+      "abstract", "absurd", "abused", "accent", "accept", "access", "accord", "accrue", "accuse", "acetic",
+      "ache", "acidic", "acorn", "across", "acting", "action", "active", "actual", "acuity", "adage",
+      "adapt", "addict", "adept", "adhere", "adjunct", "adjust", "admire", "admit", "adobe", "adopt",
+      "adore", "adorn", "adult", "advent", "adverb", "advice", "advise", "aerial", "aerosol", "affair",
+      "affect", "affirm", "afford", "afghan", "afloat", "afraid", "afresh", "after", "again", "against",
+      "agency", "agenda", "agent", "agile", "aging", "agony", "agree", "ahead", "aimless", "airbag",
+      "airborne", "airbrush", "aircraft", "airdrop", "airfare", "airfield", "airflow", "airfoil", "airgun", "airhead",
+      "airlift", "airline", "airmail", "airman", "airmass", "airplane", "airport", "airship", "airspace", "airstrip",
+      "airtight", "airtime", "airwave", "airway", "aisle", "alarm", "alas", "album", "alder", "alert",
+      "algae", "alias", "alibi", "alien", "align", "alike", "alive", "alkali", "allay", "allege",
+      "alley", "allied", "allot", "allow", "alloy", "allude", "allure", "almond", "almost", "aloft",
+      "aloha", "alone", "along", "aloof", "aloud", "alpha", "alpine", "already", "also", "altar",
+      "alter", "always", "amaze", "amber", "ambush", "amend", "amidst", "amiss", "among", "amount",
+      "ample", "amuse", "anchor", "ancient", "anew", "angel", "anger", "angle", "angry", "animal",
+      "ankle", "annex", "annoy", "annual", "anoint", "answer", "anthem", "antic", "anvil", "anybody",
+      "anyhow", "anyone", "anyway", "apart", "apathy", "apex", "apiece", "apologize", "appeal", "appear",
+      "append", "appetite", "apple", "apply", "appoint", "approve", "apricot", "apron", "arbor", "arcade",
+      "arcane", "arch", "archer", "arctic", "ardent", "arena", "argue", "arise", "armada", "armchair",
+      "armor", "armory", "armpit", "army", "aroma", "around", "arouse", "arrange", "array", "arrest",
+      "arrive", "arrow", "arsenal", "arson", "artery", "artful", "artist", "ascent", "ashore", "aside",
+      "asleep", "aspect", "aspen", "aspire", "assault", "assert", "assess", "asset", "assign", "assist",
+      "assume", "assure", "astern", "asthma", "astonish", "astound", "astral", "astray", "astro", "asylum",
+      "athlete", "atlas", "atoll", "atom", "atomic", "atone", "atrium", "attach", "attack", "attain",
+      "attend", "attic", "attire", "attorney", "attract", "auburn", "auction", "audacious", "audible", "audience",
+      "audit", "auger", "augment", "august", "aunt", "aura", "aural", "aurora", "auspice", "austere",
+      "author", "auto", "autumn", "avail", "avatar", "avenge", "avenue", "average", "avert", "avian",
+      "avid", "avoid", "avow", "await", "awake", "award", "aware", "awash", "away", "awesome",
+      "awful", "awhile", "awkward", "awning", "awoke", "axial", "axiom", "axis", "axle", "azure",
+      "babble", "baboon", "baby", "bachelor", "back", "backbone", "backdrop", "backfire", "backhand", "backing",
+      "backlog", "backpack", "backside", "backspin", "backstage", "backstop", "backup", "backward", "bacon", "badge",
+      "badger", "baffle", "bagel", "baggage", "baggy", "bail", "bait", "bake", "baker", "bakery",
+      "balance", "balcony", "bald", "bale", "baleful", "balk", "ball", "ballad", "ballet", "balloon",
+      "ballot", "balm", "balmy", "bamboo", "banal", "banana", "band", "bandage", "bandana", "bandit",
+      "banjo", "bank", "banker", "banner", "banquet", "bantam", "banter", "banyan", "baptize", "barbecue",
+      "barbell", "barber", "bard", "bare", "barefoot", "barely", "bargain", "barge", "baritone", "bark",
+      "barley", "barn", "barnacle", "barometer", "baron", "barrack", "barrage", "barrel", "barren", "barricade",
+      "barrier", "barring", "barter", "base", "baseball", "baseboard", "baseless", "baseline", "basement", "bash",
+      "bashful", "basic", "basil", "basin", "basis", "bask", "basket", "bass", "bastion", "batch",
+      "bath", "bathe", "bathrobe", "bathroom", "bathtub", "baton", "battalion", "batten", "batter", "battery",
+      "battle", "battleship", "bauble", "bawdy", "bawl", "bayonet", "bazaar", "beach", "beachy", "beacon",
+      "bead", "beady", "beagle", "beak", "beaker", "beam", "bean", "bear", "beard", "bearer",
+      "bearing", "beast", "beat", "beaten", "beater", "beating", "beauty", "beaver", "became", "because",
+      "beckon", "become", "bedbug", "bedding", "bedeck", "bedevil", "bedfellow", "bedlam", "bedrock", "bedroom",
+      "bedside", "bedspread", "bedtime", "beech", "beef", "beefy", "beehive", "beeline", "beep", "beeper",
+      "beer", "beet", "beetle", "befall", "befit", "before", "befoul", "befriend", "beggar", "begin",
+      "begonia", "begrudge", "beguile", "behalf", "behave", "behavior", "behead", "beheld", "behest", "behind",
+      "behold", "behoove", "beige", "being", "belabor", "belated", "belch", "belfry", "belie", "belief",
+      "believe", "belittle", "bell", "belle", "bellhop", "bellow", "belly", "belong", "beloved", "below",
+      "belt", "bemoan", "bemuse", "bench", "bend", "beneath", "benefit", "benevolent", "benign", "bent",
+      "berate", "bereave", "beret", "berry", "berth", "beseech", "beset", "beside", "besides", "besiege",
+      "besmirch", "besotted", "best", "bestial", "bestow", "betray", "betroth", "better", "between", "beverage",
+      "bewail", "beware", "bewilder", "bewitch", "beyond", "bias", "bibimbap", "biceps", "bicker", "bicycle",
+      "bide", "biennial", "biff", "bifocal", "bigamy", "bighorn", "bigot", "bigwig", "bijou", "bike",
+      "biker", "bikini", "bilateral", "bile", "bilge", "bilingual", "bilious", "bill", "billboard", "billet",
+      "billfold", "billiards", "billion", "billow", "billy", "binary", "bind", "binder", "binding", "binge",
+      "bingo", "binocular", "biochem", "biodegrade", "biogeo", "biography", "biology", "biomass", "biome", "bionic",
+      "biopsy", "biorhythm", "biosphere", "biotech", "biped", "birch", "bird", "birdbath", "birdcage", "birdhouse",
+      "birdie", "birth", "birthday", "birthmark", "birthplace", "biscuit", "bisect", "bishop", "bison", "bistro",
+      "biting", "bitter", "bizarre", "blab", "black", "blackbird", "blackboard", "blacken", "blackguard", "blackhead",
+      "blackjack", "blackmail", "blackout", "blacksmith", "bladder", "blade", "blah", "blame", "blameless", "blanch",
+      "bland", "blank", "blanket", "blare", "blarney", "blaspheme", "blast", "blatant", "blaze", "blazer",
+      "blazing", "bleach", "bleak", "bleary", "bleat", "bleed", "bleeding", "blemish", "blend", "blender",
+      "bless", "blessing", "blew", "blight", "blimp", "blind", "blindfold", "blinding", "blink", "blinker",
+      "blip", "bliss", "blissful", "blister", "blithe", "blitz", "blizzard", "bloated", "blob", "bloc",
+      "block", "blockade", "blockbuster", "blockhead", "blond", "blonde", "blood", "bloodbath", "bloodhound", "bloodless",
+      "bloodline", "bloodshed", "bloodshot", "bloodstain", "bloodstream", "bloody", "bloom", "blooming", "blossom", "blot",
+      "blotch", "blouse", "blow", "blower", "blowgun", "blowhard", "blowhole", "blowing", "blown", "blowout",
+      "blowup", "blubber", "bludgeon", "blue", "bluebell", "blueberry", "bluebird", "bluefish", "bluegrass", "blueprint",
+      "blues", "bluff", "bluish", "blunder", "blunt", "blur", "blurb", "blurred", "blurry", "blurt",
+      "blush", "bluster", "board", "boarder", "boarding", "boardroom", "boardwalk", "boast", "boastful", "boat",
+      "boater", "boatload", "boatman", "boatswain", "bobcat", "bobolink", "bobtail", "bode", "bodice", "bodily",
+      "body", "bodyguard", "bogey", "boggle", "boggy", "bogus", "boil", "boiler", "boiling", "boisterous",
+      "bold", "boldness", "bolero", "boll", "bolster", "bolt", "bomb", "bombard", "bombast", "bomber",
+      "bombshell", "bonanza", "bonbon", "bond", "bondage", "bone", "bonfire", "bongo", "bonnet", "bonny",
+      "bonus", "bony", "boo", "boob", "booby", "boodle", "boogie", "book", "bookcase", "bookend",
+      "bookie", "booking", "bookish", "bookkeeper", "booklet", "bookmark", "bookshop", "bookstore", "bookworm", "boom",
+      "boomer", "boomerang", "boon", "boor", "boorish", "boost", "booster", "boot", "bootee", "booth",
+      "bootleg", "booty", "booze", "boozer", "boozy", "bop", "borax", "border", "borderland", "borderline",
+      "bore", "boredom", "borer", "boring", "born", "borne", "borough", "borrow", "bosom", "boss",
+      "bossy", "botanical", "botany", "botch", "both", "bother", "bottle", "bottleneck", "bottom", "bottomless",
+      "bough", "bought", "boulder", "boulevard", "bounce", "bouncer", "bouncy", "bound", "boundary", "boundless",
+      "bountiful", "bounty", "bouquet", "bourbon", "bout", "boutique", "bovine", "bowel", "bower", "bowl",
+      "bowler", "bowling", "bowman", "boxcar", "boxer", "boxing", "boyhood", "boyish", "brace", "bracelet",
+      "bracing", "bracket", "brackish", "brag", "braid", "braille", "brain", "brainchild", "brainless", "brainstorm",
+      "brainwash", "brainy", "braise", "brake", "bramble", "bran", "branch", "brand", "brandish", "brandy",
+      "brash", "brass", "brassy", "brat", "bravado", "brave", "bravery", "bravo", "brawl", "brawny",
+      "bray", "brazen", "breach", "bread", "breadfruit", "breadth", "breadwinner", "break", "breakable", "breakage",
+      "breakdown", "breaker", "breakfast", "breakneck", "breakout", "breakthrough", "breakup", "breakwater", "breast", "breath",
+      "breathe", "breather", "breathing", "breathless", "breathy", "bred", "breech", "breed", "breeder", "breeding",
+      "breeze", "breezy", "brethren", "breve", "breviary", "brevity", "brew", "brewer", "brewery", "brewing",
+      "briar", "bribe", "bribery", "brick", "bricklayer", "bridal", "bride", "bridegroom", "bridesmaid", "bridge",
+      "bridle", "brief", "briefcase", "briefing", "briefly", "brig", "brigade", "brigadier", "brigand", "bright",
+      "brighten", "brightness", "brilliance", "brilliant", "brim", "brimful", "brimstone", "brindle", "brine", "bring",
+      "brink", "briny", "brisk", "brisket", "bristle", "bristly", "britches", "brittle", "broach", "broad",
+      "broadcast", "broaden", "broadloom", "broadly", "broadside", "brocade", "broccoli", "brochure", "brogue", "broil",
+      "broiler", "broke", "broken", "broker", "brokerage", "bromide", "bronchial", "bronco", "broncos", "bronzing",
+      "brooch", "brood", "brooder", "brooding", "brook", "broom", "broomstick", "broth", "brothel", "brother",
+      "brotherhood", "brotherly", "brougham", "brow", "brown", "brownie", "browse", "browser", "bruise", "bruiser",
+      "bruit", "brunch", "brunette", "brunt", "brush", "brushwood", "brushy", "brusque", "brutal", "brutality",
+      "brute", "brutish", "bubble", "bubbly", "buccaneer", "buck", "bucket", "buckle", "buckler", "buckram",
+      "buckskin", "buckshot", "buckwheat", "bucolic", "bud", "buddy", "budge", "budget", "buff", "buffalo",
+      "buffer", "buffet", "buffoon", "bugaboo", "bugbear", "buggy", "bugle", "build", "builder", "building",
+      "buildup", "bulb", "bulbous", "bulge", "bulgy", "bulk", "bulkhead", "bulky", "bull", "bulldog",
+      "bulldoze", "bulldozer", "bullet", "bulletin", "bulletproof", "bullfight", "bullfrog", "bullheaded", "bullhorn", "bullion",
+      "bullish", "bullock", "bullseye", "bully", "bulrush", "bulwark", "bumble", "bumblebee", "bummer", "bump",
+      "bumper", "bumpy", "bun", "bunch", "bundle", "bungalow", "bungle", "bunion", "bunk", "bunker",
+      "bunkum", "bunny", "bunt", "bunting", "buoy", "buoyancy", "buoyant", "burble", "burden", "burdensome",
+      "bureau", "bureaucracy", "bureaucrat", "burglar", "burglary", "burgle", "burial", "burlap", "burlesque", "burly",
+      "burn", "burner", "burning", "burnish", "burnout", "burp", "burr", "burrito", "burro", "burrow",
+      "bursa", "bursar", "burst", "bury", "busboy", "bush", "bushel", "bushed", "bushes", "bushiness",
+      "bushmaster", "bushwhack", "busily", "business", "businessman", "bust", "bustle", "busy", "busybody", "butane",
+      "butcher", "butchery", "butler", "butt", "butte", "butter", "buttercup", "butterfat", "butterfly", "buttermilk",
+      "butternut", "butterscotch", "buttery", "buttock", "button", "buttonhole", "buttress", "buxom", "buy", "buyer",
+      "buying", "buzz", "buzzard", "buzzer", "buzzword", "bygone", "byline", "bypass", "byproduct", "byroad",
+      "bystander", "byway", "byword"
+    ],
+    hard: [
+      "algorithm", "hyperdrive", "cybernetic", "encryption", "mainframe", "singularity", "atmosphere", "chronicle", "wavelength", "deflection",
+      "accelerator", "transmission", "synchronizer", "constellation", "overclocked", "interstellar", "firewall", "telemetry", "holographic", "subroutine",
+      "trajectory", "thermodynamics", "electromagnetic", "nanotechnology", "superconductor", "calibration", "oscillation", "astrophysics", "decentralized", "multiplicative",
+      "equilibrium", "refraction", "propulsion", "synthesis", "resonance", "architecture", "protocol", "bandwidth", "supernova", "chronometer",
+      "aberration", "abominable", "abstemious", "accommodate", "accompaniment", "accomplishment", "accountability", "accumulation", "acknowledgment", "acquaintance",
+      "acquisition", "administration", "administrator", "admonition", "adolescence", "advantageous", "adventurous", "adversarial", "aerodynamic", "aeronautical",
+      "affectionate", "affiliation", "affirmation", "agglomeration", "aggrandizement", "agricultural", "agriculture", "alphanumeric", "alternation", "ambiguity",
+      "ambiguous", "ambitious", "amelioration", "amenable", "ammunition", "amphitheater", "amplification", "anachronism", "anaerobic", "analogous",
+      "analytical", "anarchistic", "anastomosis", "anatomical", "ancestral", "anesthesia", "anesthesiologist", "annihilation", "annotation", "announcement",
+      "annoyance", "anomalous", "anonymity", "anonymous", "antagonistic", "antecedent", "anthropology", "antibiotic", "anticipation", "anticipatory",
+      "antidepressant", "antihistamine", "antipathy", "antiquarian", "antiquated", "antiseptic", "antithesis", "antithetical", "anxiety", "anxious",
+      "apocalyptic", "apocryphal", "apologetic", "apparatus", "apparently", "appeasement", "appellation", "appendicitis", "appetite", "appetizer",
+      "applause", "applicable", "application", "appointment", "appreciation", "appreciative", "apprehension", "apprehensive", "apprenticeship", "approbation",
+      "appropriate", "appropriation", "approximate", "approximation", "apricot", "aquaculture", "aquarium", "aquatic", "aqueduct", "arbitrary",
+      "arbitration", "arbitrator", "arboreal", "archaeological", "archaeologist", "archaeology", "archaic", "archbishop", "archetype", "architect",
+      "architectural", "architecture", "archival", "arduous", "argumentative", "aristocracy", "aristocratic", "arithmetic", "armament", "armistice",
+      "aromatherapy", "arrangement", "arrogance", "arrogant", "arteriosclerosis", "arthritis", "articulate", "articulation", "artificial", "artillery",
+      "artisan", "artistic", "ascendancy", "ascension", "ascertain", "ascorbic", "asexual", "asphalt", "asphyxiation", "aspiration",
+      "aspiring", "assassination", "assault", "assemblage", "assembly", "assertive", "assessment", "assignment", "assimilation", "assistance",
+      "assistant", "associate", "association", "associative", "assonance", "assortment", "assumption", "assurance", "asterisk", "asteroid",
+      "astigmatism", "astonishing", "astounding", "astrologer", "astrological", "astrology", "astronaut", "astronomer", "astronomical", "astronomy",
+      "astrophysicist", "astute", "asymmetric", "asymmetrical", "asymmetry", "asymptomatic", "asynchronous", "atheism", "atheist", "atherosclerosis",
+      "athletic", "athletics", "atmospheric", "atrocious", "atrocity", "atrophy", "attachment", "attainable", "attendance", "attendant",
+      "attention", "attentive", "attestation", "attenuation", "attraction", "attractive", "attribute", "attribution", "attributive", "audacious",
+      "audacity", "audibility", "audible", "audience", "auditing", "auditor", "auditorium", "augment", "augmentation", "auspicious",
+      "austerity", "authentic", "authentication", "authenticity", "authoritarian", "authoritative", "authority", "authorization", "authorize", "autobiographical",
+      "autobiography", "autocracy", "autocrat", "autocratic", "autoimmune", "automated", "automatic", "automation", "automobile", "automotive",
+      "autonomous", "autonomy", "autopsy", "auxiliary", "availability", "available", "avalanche", "avantgarde", "avarice", "avaricious",
+      "vengeance", "vengeful", "venison", "venomous", "ventilation", "ventilator", "ventricular", "ventriloquist", "venture", "veracious",
+      "veracity", "veranda", "verbalize", "verbatim", "verbena", "verbose", "verbosity", "verdant", "verdict", "verdigris",
+      "verification", "verify", "verisimilitude", "veritable", "vermilion", "vernacular", "versatile", "versatility", "vertebrate", "vertical",
+      "vertigo", "vespers", "vessel", "vestibule", "vestige", "vestigial", "veteran", "veterinarian", "veterinary", "viability",
+      "viable", "vibration", "vibrato", "vibratory", "vicarage", "vicarious", "vicegerent", "viceroy", "vicinity", "vicious",
+      "vicissitude", "victim", "victimize", "victor", "victorious", "victory", "victual", "videocassette", "videoconference", "videotape",
+      "viewfinder", "viewpoint", "vigilance", "vigilant", "vigilante", "vignette", "vigorous", "vilification", "vilify", "villain",
+      "villainous", "villainy", "vindicate", "vindication", "vindictive", "vineyard", "vintage", "vintner", "violate", "violation",
+      "violence", "violent", "violet", "violin", "violinist", "viper", "virginal", "virility", "virtual", "virtuality",
+      "virtually", "virtuoso", "virtuous", "virulence", "virulent", "visceral", "viscose", "viscosity", "viscous", "visibility",
+      "visible", "visionary", "visitation", "visual", "visualize", "vitality", "vitalize", "vitamin", "vitiate", "viticulture",
+      "vitreous", "vitrify", "vitriol", "vitriolic", "vivacious", "vivacity", "vividness", "vivisection", "vixen", "vocabulary",
+      "vocalist", "vocalization", "vocalize", "vocation", "vocational", "vociferous", "vodka", "volatile", "volatility", "volatilize",
+      "volcanic", "volcano", "volition", "volleyball", "voltmeter", "voluble", "volume", "volumetric", "voluminous", "voluntarily",
+      "voluntary", "volunteer", "voluptuous", "voracious", "voracity", "vortex", "votary", "vote", "voter", "voting",
+      "vouchsafe", "voyager", "voyeurism", "vulnerable", "vulture", "wackiness", "waffle", "wagering", "wages", "wagoner",
+      "wail", "wainscot", "waistband", "waistcoat", "waitress", "waive", "waiver", "wakefulness", "wakening", "walkabout",
+      "walker", "walkie", "walking", "walkout", "walkover", "walkway", "wallaby", "wallflower", "wallop", "walloping",
+      "wallpaper", "walnut", "walrus", "waltz", "wampum", "wanderer", "wandering", "wangling", "wanton", "wantonness",
+      "wapiti", "warble", "warbler", "wardrobe", "wardroom", "warehouse", "warfare", "warhead", "warhorse", "warlike",
+      "warlord", "warmblooded", "warmhearted", "warming", "warmonger", "warmth", "warning", "warp", "warrant", "warrantable",
+      "warranted", "warranty", "warren", "warrior", "warship", "wartime", "washbasin", "washboard", "washbowl", "washcloth",
+      "washer", "washing", "washout", "washroom", "washstand", "washtub", "waspish", "wastage", "wastebasket", "wasteful",
+      "watchband", "watchdog", "watcher", "watchful", "watchmaker", "watchman", "watchtower", "watchword", "waterborne", "waterbury",
+      "watercolors", "watercourse", "watercraft", "watercress", "waterfall", "waterfowl", "waterfront", "watergate", "waterhole", "watering",
+      "waterline", "waterlogged", "waterloo", "watermain", "watermark", "watermelon", "watermill", "waterproof", "watershed", "waterside",
+      "waterski", "waterspout", "watertight", "waterway", "waterwheel", "waterworks", "watery", "wattage", "wattle", "waveband",
+      "wavelength", "wavelike", "wavering", "wavy", "waxen", "waxwing", "waxy", "wayfarer", "waylay", "wayside",
+      "wayward", "weakfish", "weakling", "weakness", "wealth", "wealthy", "weapon", "weaponry", "wearable", "weariness",
+      "wearisome", "weary", "weasel", "weather", "weathercock", "weatherman", "weatherproof", "weathervane", "weave", "weaver",
+      "weaving", "webbing", "webcast", "weber", "webfoot", "webfooted", "webinar", "weblog", "webmaster", "website",
+      "wedded", "wedding", "wedlock", "Wednesday", "weedkiller", "weedy", "week", "weekday", "weekend", "weeklong",
+      "weekly", "weep", "weeper", "weeping", "weepy", "weevil", "weft", "weigh", "weighbridge", "weighing",
+      "weight", "weightless", "weightlifting", "weighty", "weiner", "weird", "weirdness", "weirdo", "welcoming", "welfare",
+      "wellbeing", "wellborn", "welldone", "wellhead", "wellheeled", "wellknown", "wellmeaning", "wellnigh", "welloff", "wellread",
+      "wellspring", "welltimed", "wellto", "welsh", "welsher", "welt", "welter", "wench", "wend", "werewolf",
+      "westbound", "westerly", "western", "westerner", "westward", "wetland", "wetness", "wetnurse", "wetsuit", "whack",
+      "whacker", "whacking", "whale", "whaler", "whaling", "whammy", "wharf", "whatsoever", "wheat", "wheaten",
+      "wheedle", "wheelbarrow", "wheelbase", "wheelchair", "wheeler", "wheelhouse", "wheelwright", "wheeze", "wheezy", "whelk",
+      "whelp", "whereabouts", "whereas", "whereby", "wherefore", "wherein", "whereof", "whereon", "wheresoever", "whereto",
+      "whereupon", "wherever", "wherewith", "wherewithal", "whetstone", "whey", "whiff", "whiffle", "whig", "while",
+      "whilom", "whimper", "whimsical", "whimsy", "whine", "whiner", "whining", "whinny", "whipcord", "whiplash",
+      "whipper", "whippet", "whipping", "whippletree", "whippoorwill", "whir", "whirl", "whirligig", "whirlpool", "whirlwind",
+      "whisker", "whiskered", "whiskers", "whiskey", "whisky", "whisper", "whisperer", "whispering", "whist", "whistle",
+      "whistler", "whistling", "whit", "whitecap", "whitefish", "whitefly", "whitehead", "whiten", "whitener", "whiteness",
+      "whiteout", "whitesmith", "whitewash", "whither", "whiting", "whitish", "whittle", "whittler", "whiz", "whizz",
+      "wholehearted", "wholesale", "wholesaler", "wholesome", "wholesomeness", "wholly", "whoop", "whooping", "whoosh", "whopper",
+      "whopping", "whore", "whorl", "whortleberry", "wicked", "wickedness", "wicker", "wickerwork", "wicket", "wideawake",
+      "widen", "widespread", "widow", "widower", "widowhood", "width", "wield", "wielder", "wife", "wifely",
+      "wigging", "wiggle", "wiggler", "wiggly", "wight", "wigwam", "wildcat", "wilderness", "wildfire", "wildflower",
+      "wildlife", "wildness", "wilful", "willful", "willfulness", "willing", "willingness", "willow", "willowy", "willpower",
+      "wilt", "wily", "wimple", "winch", "windbag", "windblown", "windbreaker", "windburn", "windfall", "windflower",
+      "windgall", "windiness", "winding", "windlass", "windless", "windmill", "window", "windowpane", "windowsill", "windpipe",
+      "windrow", "windshield", "windsock", "windstorm", "windswept", "windup", "windward", "windy", "wineglass", "winemaker",
+      "winemaking", "winery", "wingbeat", "wingding", "winged", "wingless", "wingspan", "wingtip", "wink", "winker",
+      "winking", "winner", "winning", "winnings", "winnow", "winsome", "winter", "wintergreen", "wintertime", "wintry",
+      "winy", "wipeout", "wiper", "wiping", "wirehaired", "wireless", "wiretap", "wiring", "wiry", "wisdom",
+      "wisecrack", "wisely", "wisenheimer", "wishbone", "wisher", "wishful", "wisp", "wispy", "wistful", "witchcraft",
+      "witchery", "witching", "withdraw", "withdrawal", "withdrawn", "wither", "withering", "withhold", "withholding", "within",
+      "without", "withstand", "withstood", "witness", "witticism", "wittiness", "witting", "witty", "wizard", "wizardry",
+      "wizen", "wizened", "wobble", "wobbler", "wobbly", "woeful", "woefully", "woke", "wolfram", "wolfhound",
+      "wolfish", "wolverine", "womanhood", "womanish", "womanize", "womanizer", "womankind", "womanly", "womb", "wombat",
+      "wonderful", "wondering", "wonderland", "wonderment", "wondrous", "wont", "woodbine", "woodblock", "woodcarving", "woodchuck",
+      "woodcock", "woodcraft", "woodcut", "woodcutter", "wooded", "wooden", "woodland", "woodlark", "woodlot", "woodman",
+      "woodpecker", "woodpile", "woodruff", "woodshed", "woodsman", "woodwind", "woodwork", "woodworking", "woody", "woof",
+      "woolen", "woollens", "woolly", "woozy", "wordage", "wordbook", "wordiness", "wording", "wordless", "wordplay",
+      "wordsmith", "workaday", "workaholic", "workbench", "workbook", "worker", "workfare", "workhorse", "workhouse", "workingman",
+      "workingwoman", "workload", "workman", "workmanship", "workmate", "workout", "workplace", "workroom", "workshop", "workstation",
+      "worktable", "workweek", "worldliness", "worldly", "worldwide", "wormhole", "wormwood", "wormy", "worried", "worrisome",
+      "worry", "worrying", "worrywart", "worse", "worsen", "worship", "worshiper", "worshipful", "worst", "worthless",
+      "worthwhile", "worthiness", "worthy", "would", "wound", "wove", "woven", "wrangle", "wrangler", "wraparound",
+      "wrapper", "wrapping", "wrath", "wrathful", "wreak", "wreath", "wreathe", "wreckage", "wrecker", "wrecking",
+      "wren", "wrench", "wrest", "wrestle", "wrestler", "wrestling", "wretch", "wretched", "wriggle", "wriggler",
+      "wrigley", "wring", "wringer", "wrinkle", "wrinkly", "wristband", "wristwatch", "writ", "write", "writer",
+      "writhe", "writing", "written", "wrongdoer", "wrongdoing", "wrongful", "wrongly", "wrote", "wrought", "wrung",
+      "wryly", "xenon", "xenophobia", "xenophobic", "xerox", "xylophone", "yacht", "yachting", "yahweh", "yakking",
+      "yammering", "yankee", "yardage", "yardarm", "yardstick", "yarmulke", "yarrow", "yawning", "yearbook", "yearling",
+      "yearlong", "yearn", "yearning", "yeast", "yeasty", "yelling", "yellowbelly", "yellowish", "yeoman", "yeomanry",
+      "yesterday", "yesteryear", "yield", "yielding", "yodel", "yodeler", "yogurt", "yokel", "yokohama", "yonkers",
+      "yonder", "youngster", "youthful", "yowl", "yucca", "yuck", "yucky", "yugoslav", "yukon", "yule",
+      "yuletide", "yummy", "yuppie", "zany", "zeal", "zealot", "zealous", "zebra", "zebrafish", "zebu",
+      "zenith", "zephyr", "zeppelin", "zeroed", "zeroes", "zestful", "zesty", "zigzag", "zillion", "zinc",
+      "zinfandel", "zing", "zinger", "zipper", "zippy", "zircon", "zirconia", "zither", "zodiac", "zodiacal",
+      "zombie", "zonal", "zonation", "zoned", "zoning", "zonked", "zoo", "zoogeography", "zoological", "zoologist",
+      "zoology", "zooming", "zoophyte", "zucchini", "zulu", "zurich", "zwieback", "zygote"
+    ]
+  };
+
+  let onlineWordPool = [];
+  let isFetchingMoreWords = false;
+
+  // Shuffled bag queues per bucket so every word is exhausted before any repeat can occur
+  let matchBags = {
+    easy: [],
+    medium: [],
+    hard: [],
+    boss: []
+  };
+  let matchSeenSet = new Set();
+
+  function cleanWordToken(raw) {
+    return String(raw || "").toLowerCase().replace(/[^a-z]/g, "");
+  }
+
+  function mergeOnlineWords(rawWords, silent = false) {
+    if (!Array.isArray(rawWords) || rawWords.length === 0) return;
+    const existing = new Set(onlineWordPool);
+    let added = 0;
+
+    for (const item of rawWords) {
+      const w = cleanWordToken(item);
+      if (w.length >= 3 && w.length <= 15 && !existing.has(w)) {
+        existing.add(w);
+        onlineWordPool.push(w);
+        added++;
+      }
+    }
+
+    if (added > 0) {
+      // Inject newly fetched live words into active match bags if not already seen
+      if (gameRunning) {
+        for (const w of onlineWordPool.slice(-added)) {
+          if (matchSeenSet.has(w)) continue;
+          if (w.length >= 9) matchBags.boss.push(w);
+          if (w.length >= 3 && w.length <= 5) matchBags.easy.push(w);
+          else if (w.length >= 5 && w.length <= 8) matchBags.medium.push(w);
+          else if (w.length >= 7) matchBags.hard.push(w);
+        }
+        matchBags.easy = shuffleArray(matchBags.easy);
+        matchBags.medium = shuffleArray(matchBags.medium);
+        matchBags.hard = shuffleArray(matchBags.hard);
+        matchBags.boss = shuffleArray(matchBags.boss);
+      }
+
+      if (!silent) {
+        showToast("🌐 Live Dictionary Ready (" + onlineWordPool.length + " words)");
+      }
+    }
+  }
+
+  async function fetchInternetWords(silent = false) {
+    if (isFetchingMoreWords) return;
+    isFetchingMoreWords = true;
+
+    const endpoints = [
+      "https://random-word-api.herokuapp.com/word?number=250",
+      "https://random-word-api.vercel.app/api?words=200"
+    ];
+
+    let gotAny = false;
+    for (const url of endpoints) {
+      try {
+        const res = await fetch(url);
+        if (!res.ok) continue;
+        const data = await res.json();
+        if (Array.isArray(data) && data.length > 0) {
+          mergeOnlineWords(data, silent || gotAny);
+          gotAny = true;
+        }
+      } catch (e) {}
+    }
+
+    if (!gotAny && !silent) {
+      showToast("⚡ Large Non-Repeating Dictionary Active");
+    }
+    isFetchingMoreWords = false;
+  }
+
+  function shuffleArray(arr) {
+    const copy = arr.slice();
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = copy[i];
+      copy[i] = copy[j];
+      copy[j] = tmp;
+    }
+    return copy;
+  }
+
+  function buildBagForBucket(bucketName) {
+    const combined = new Set();
+
+    if (bucketName === "boss") {
+      FALLBACK_WORDS.hard.forEach(w => {
+        const c = cleanWordToken(w);
+        if (c.length >= 9) combined.add(c);
+      });
+      onlineWordPool.forEach(w => {
+        if (w.length >= 9) combined.add(w);
+      });
+    } else {
+      const baseList = FALLBACK_WORDS[bucketName] || FALLBACK_WORDS.medium;
+      baseList.forEach(w => {
+        const c = cleanWordToken(w);
+        if (c.length >= 3) combined.add(c);
+      });
+      onlineWordPool.forEach(w => {
+        if (bucketName === "easy" && w.length >= 3 && w.length <= 5) combined.add(w);
+        else if (bucketName === "medium" && w.length >= 5 && w.length <= 8) combined.add(w);
+        else if (bucketName === "hard" && w.length >= 7) combined.add(w);
+      });
+    }
+
+    // Prefer unseen words first in a newly shuffled bag
+    const unseen = shuffleArray(Array.from(combined).filter(w => !matchSeenSet.has(w)));
+    const seen = shuffleArray(Array.from(combined).filter(w => matchSeenSet.has(w)));
+    return unseen.concat(seen);
+  }
+
+  function resetMatchWordTracker() {
+    matchSeenSet = new Set();
+    matchBags = {
+      easy: buildBagForBucket("easy"),
+      medium: buildBagForBucket("medium"),
+      hard: buildBagForBucket("hard"),
+      boss: buildBagForBucket("boss")
+    };
+    if (onlineWordPool.length < 150) {
+      fetchInternetWords(true);
+    }
+  }
+
+  function getNextWord(difficulty, isBoss) {
+    const bucketKey = isBoss ? "boss" : (FALLBACK_WORDS[difficulty] ? difficulty : "medium");
+    const activeOnScreen = new Set(activeWords.map(w => w.text));
+
+    if (!matchBags[bucketKey] || matchBags[bucketKey].length < 12) {
+      const rebuilt = buildBagForBucket(bucketKey);
+      const existingSet = new Set(matchBags[bucketKey] || []);
+      for (const w of rebuilt) {
+        if (!existingSet.has(w)) {
+          matchBags[bucketKey].push(w);
+          existingSet.add(w);
+        }
+      }
+      if (!isFetchingMoreWords) {
+        fetchInternetWords(true);
+      }
+    }
+
+    const bag = matchBags[bucketKey];
+    let picked = null;
+
+    // Pick first word in shuffled bag that is not currently on screen
+    for (let i = 0; i < bag.length; i++) {
+      const candidate = bag[i];
+      if (!activeOnScreen.has(candidate)) {
+        picked = candidate;
+        bag.splice(i, 1);
+        break;
+      }
+    }
+
+    if (!picked) {
+      picked = bag.shift() || "cyber";
+    }
+
+    matchSeenSet.add(picked);
+    return picked;
+  }
+
+  function showToast(msg) {
+    const toast = document.getElementById("statusToast");
+    toast.textContent = msg;
+    toast.classList.add("show");
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(() => toast.classList.remove("show"), 2600);
+  }
+  // ==========================================
+  // 3. SOUND EFFECTS (WEB AUDIO SYNTH)
+  // ==========================================
+  let audioCtx = null;
+  function playTone(freq, type, duration, vol = 0.08) {
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + duration);
+    } catch (e) {}
+  }
+
+  // ==========================================
+  // 4. GAME STATE & CORE ENGINE
+  // ==========================================
+  let selectedMode = "arcade";     // arcade | sprint | multi
+  let selectedDifficulty = "medium"; // easy | medium | hard
+
+  let gameRunning = false;
+  let gamePaused = false;
+  let animFrameId = null;
+  let lastTimestamp = 0;
+
+  let score = 0;
+  let lives = 5;
+  let timeLeft = 60;
+  let combo = 0;
+  let wordsTyped = 0;
+  let totalKeystrokes = 0;
+  let correctKeystrokes = 0;
+  let matchStartTime = 0;
+
+  let playerKnockedOut = false;
+  let freezeTimer = 0;
+  let doubleScoreTimer = 0;
+  let spawnTimer = 0;
+  let activeWords = [];
+  let targetedWordId = null;
+  let wordIdCounter = 1;
+
+  // Visual Particles & Lasers (Player Canvas)
+  const canvas = document.getElementById("fxCanvas");
+  const ctx = canvas.getContext("2d");
+  let particles = [];
+  let lasers = [];
+
+  // Opponent Split-Screen Visuals & Mirror State
+  const oppCanvas = document.getElementById("oppFxCanvas");
+  const oppCtx = oppCanvas.getContext("2d");
+  const oppViewport = document.getElementById("oppMiniViewport");
+  let oppParticles = [];
+  let oppLasers = [];
+  let oppMirrorWords = [];
+  let oppCurrentLives = 5;
+
+  function setSplitScreenLayout(enabled) {
+    const layout = document.getElementById("battleLayout");
+    const arena = document.getElementById("arena");
+    const oppPanel = document.getElementById("opponentSplitPanel");
+    layout.classList.toggle("split-active", !!enabled);
+
+    if (enabled) {
+      layout.style.display = "flex";
+      layout.style.flexDirection = "row";
+      arena.style.flex = "0 0 65%";
+      arena.style.width = "65%";
+      arena.style.maxWidth = "65%";
+      oppPanel.style.display = "flex";
+      oppPanel.style.flex = "0 0 35%";
+      oppPanel.style.width = "35%";
+      oppPanel.style.maxWidth = "35%";
+    } else {
+      layout.style.flexDirection = "";
+      arena.style.flex = "";
+      arena.style.width = "";
+      arena.style.maxWidth = "";
+      oppPanel.style.display = "none";
+      oppPanel.style.flex = "";
+      oppPanel.style.width = "";
+      oppPanel.style.maxWidth = "";
+    }
+  }
+
+  function resizeCanvases() {
+    const arena = document.getElementById("arena");
+    canvas.width = arena.clientWidth;
+    canvas.height = arena.clientHeight;
+
+    if (document.getElementById("battleLayout").classList.contains("split-active")) {
+      oppCanvas.width = oppViewport.clientWidth;
+      oppCanvas.height = oppViewport.clientHeight;
+    }
+  }
+  window.addEventListener("resize", resizeCanvases);
+  resizeCanvases();
+
+  function getLaserColor() {
+    const laserObj = SHOP_CATALOG.lasers.find(l => l.id === profile.equippedLaser);
+    if (!laserObj) return "#00f3ff";
+    return laserObj.color === "rainbow"
+      ? `hsl(${(Date.now() / 5) % 360}, 100%, 60%)`
+      : laserObj.color;
+  }
+
+  function spawnLaser(targetX, targetY) {
+    const startX = canvas.width / 2;
+    const startY = canvas.height - 65;
+    lasers.push({ x1: startX, y1: startY, x2: targetX, y2: targetY, color: getLaserColor(), alpha: 1 });
+  }
+
+  function spawnExplosion(x, y, color, count = 16) {
+    for (let i = 0; i < count; i++) {
+      const angle = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+      const speed = 1.5 + Math.random() * 4;
+      particles.push({
+        x, y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        color,
+        alpha: 1,
+        size: 2 + Math.random() * 3
+      });
+    }
+  }
+
+  function spawnOppLaser(normX, normY) {
+    if (!oppCanvas.width || !oppCanvas.height) return;
+    const startX = oppCanvas.width / 2;
+    const startY = oppCanvas.height - 28;
+    const targetX = normX * oppCanvas.width;
+    const targetY = normY * oppCanvas.height;
+    oppLasers.push({ x1: startX, y1: startY, x2: targetX, y2: targetY, color: "#ff007f", alpha: 1 });
+  }
+
+  function spawnOppExplosion(normX, normY, color, count = 10) {
+    if (!oppCanvas.width || !oppCanvas.height) return;
+    const cx = normX * oppCanvas.width;
+    const cy = normY * oppCanvas.height;
+    for (let i = 0; i < count; i++) {
+      const angle = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+      const speed = 1 + Math.random() * 2.5;
+      oppParticles.push({
+        x: cx, y: cy,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        color,
+        alpha: 1,
+        size: 1.5 + Math.random() * 2
+      });
+    }
+  }
+
+  function renderCanvasEffects(targetCtx, targetCanvas, laserArr, particleArr) {
+    targetCtx.clearRect(0, 0, targetCanvas.width, targetCanvas.height);
+
+    for (let i = laserArr.length - 1; i >= 0; i--) {
+      const l = laserArr[i];
+      targetCtx.save();
+      targetCtx.strokeStyle = l.color;
+      targetCtx.lineWidth = 3;
+      targetCtx.globalAlpha = l.alpha;
+      targetCtx.shadowBlur = 12;
+      targetCtx.shadowColor = l.color;
+      targetCtx.beginPath();
+      targetCtx.moveTo(l.x1, l.y1);
+      targetCtx.lineTo(l.x2, l.y2);
+      targetCtx.stroke();
+      targetCtx.restore();
+      l.alpha -= 0.12;
+      if (l.alpha <= 0) laserArr.splice(i, 1);
+    }
+
+    for (let i = particleArr.length - 1; i >= 0; i--) {
+      const p = particleArr[i];
+      targetCtx.save();
+      targetCtx.fillStyle = p.color;
+      targetCtx.globalAlpha = p.alpha;
+      targetCtx.beginPath();
+      targetCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      targetCtx.fill();
+      targetCtx.restore();
+      p.x += p.vx;
+      p.y += p.vy;
+      p.alpha -= 0.035;
+      if (p.alpha <= 0) particleArr.splice(i, 1);
+    }
+  }
+
+  function renderFX() {
+    renderCanvasEffects(ctx, canvas, lasers, particles);
+    if (document.getElementById("battleLayout").classList.contains("split-active")) {
+      renderCanvasEffects(oppCtx, oppCanvas, oppLasers, oppParticles);
+    }
+  }
+
+  // ==========================================
+  // 5. TETRIS-STYLE OPPONENT MINI-ARENA RENDERER
+  // ==========================================
+  function clearOpponentMirror() {
+    oppMirrorWords.forEach(w => {
+      if (w.el && w.el.parentNode) w.el.parentNode.removeChild(w.el);
+    });
+    oppMirrorWords = [];
+    oppParticles = [];
+    oppLasers = [];
+    oppCurrentLives = 5;
+    document.getElementById("opponentSplitPanel").classList.remove("danger-pulse");
+    document.getElementById("oppTypingStatus").innerHTML = "Typing: <span>...</span>";
+  }
+
+  function syncOpponentMirror(wordsSnapshot, typedText, oppLivesVal) {
+    oppCurrentLives = typeof oppLivesVal === "number" ? oppLivesVal : oppCurrentLives;
+    const splitPanel = document.getElementById("opponentSplitPanel");
+
+    const typingEl = document.getElementById("oppTypingStatus");
+    if (typedText) {
+      typingEl.innerHTML = `Typing: <span>${escapeHTML(typedText)}</span>`;
+    } else {
+      typingEl.innerHTML = `Typing: <span>...</span>`;
+    }
+
+    const incomingIds = new Set(wordsSnapshot.map(w => w.id));
+    let anyDanger = oppCurrentLives <= 2;
+
+    for (let i = oppMirrorWords.length - 1; i >= 0; i--) {
+      const existing = oppMirrorWords[i];
+      if (!incomingIds.has(existing.id)) {
+        spawnOppExplosion(existing.normX, existing.normY, existing.type === "boss" ? "#ff007f" : "#00ff88", 10);
+        if (existing.el && existing.el.parentNode) existing.el.parentNode.removeChild(existing.el);
+        oppMirrorWords.splice(i, 1);
+      }
+    }
+
+    const vw = Math.max(120, oppViewport.clientWidth);
+    const vh = Math.max(160, oppViewport.clientHeight - 40);
+
+    wordsSnapshot.forEach(snap => {
+      let item = oppMirrorWords.find(m => m.id === snap.id);
+      if (!item) {
+        const el = document.createElement("div");
+        el.className = "opp-word-entity" + (snap.type !== "normal" ? " " + snap.type : "");
+        oppViewport.appendChild(el);
+        item = {
+          id: snap.id,
+          text: snap.text,
+          typedIndex: snap.typedIndex,
+          normX: snap.normX,
+          normY: snap.normY,
+          type: snap.type,
+          el
+        };
+        oppMirrorWords.push(item);
+      } else {
+        if (snap.typedIndex > item.typedIndex) {
+          spawnOppLaser(snap.normX, snap.normY);
+        }
+        item.typedIndex = snap.typedIndex;
+        item.normX = snap.normX;
+        item.normY = snap.normY;
+        item.type = snap.type;
+      }
+
+      if (snap.normY >= 0.72) {
+        anyDanger = true;
+      }
+
+      const matched = item.text.slice(0, item.typedIndex);
+      const remaining = item.text.slice(item.typedIndex);
+      let prefix = "";
+      if (item.type === "boss") prefix = "👑 ";
+      else if (item.type === "sabotage") prefix = "💀 ";
+
+      const isTargetedByOpp = typedText && item.text.startsWith(typedText);
+      item.el.className = "opp-word-entity" +
+        (item.type !== "normal" ? " " + item.type : "") +
+        (isTargetedByOpp ? " targeted" : "");
+
+      item.el.innerHTML = `${prefix}<span class="char-matched">${escapeHTML(matched)}</span><span class="char-remaining">${escapeHTML(remaining)}</span>`;
+
+      const clampedX = Math.min(vw - 42, Math.max(42, item.normX * vw));
+      const clampedY = Math.min(vh - 10, Math.max(10, item.normY * vh));
+      item.el.style.left = clampedX + "px";
+      item.el.style.top = clampedY + "px";
+    });
+
+    splitPanel.classList.toggle("danger-pulse", anyDanger);
+  }
+
+  function escapeHTML(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+  }
+
+  // ==========================================
+  // 6. WORD SPAWNING & TYPING LOGIC
+  // ==========================================
+  function createWordEntity(customText = null, forcedType = null) {
+    const arena = document.getElementById("arena");
+    const isBoss = forcedType === "boss" || (!forcedType && selectedMode !== "sprint" && wordsTyped > 0 && wordsTyped % 12 === 0 && !activeWords.some(w => w.type === "boss"));
+
+    let type = forcedType || "normal";
+    if (isBoss) {
+      type = "boss";
+    } else if (!forcedType) {
+      const roll = Math.random();
+      if (roll < 0.08) type = "freeze";
+      else if (roll < 0.16) type = "double";
+    }
+
+    const text = (customText || getNextWord(selectedDifficulty, type === "boss")).toLowerCase();
+    const el = document.createElement("div");
+    el.className = "word-entity" + (type !== "normal" ? " " + type : "");
+
+    const margin = 100;
+    const x = margin + Math.random() * Math.max(120, arena.clientWidth - margin * 2);
+    const y = 64;
+
+    let baseSpeed = 42;
+    if (selectedDifficulty === "easy") baseSpeed = 32;
+    if (selectedDifficulty === "hard") baseSpeed = 62;
+    if (selectedMode === "sprint") baseSpeed = 52;
+    if (type === "boss") baseSpeed *= 0.55;
+    if (type === "sabotage") baseSpeed *= 1.15;
+
+    baseSpeed += Math.min(35, wordsTyped * 0.45);
+
+    const entity = {
+      id: wordIdCounter++,
+      text,
+      typedIndex: 0,
+      x,
+      y,
+      speed: baseSpeed,
+      type,
+      el
+    };
+
+    renderWordHTML(entity);
+    el.style.left = x + "px";
+    el.style.top = y + "px";
+    arena.appendChild(el);
+    activeWords.push(entity);
+    broadcastMultiplayerState();
+  }
+
+  function renderWordHTML(w) {
+    const matched = w.text.slice(0, w.typedIndex);
+    const remaining = w.text.slice(w.typedIndex);
+    let prefix = "";
+    if (w.type === "boss") prefix = "👑 ";
+    else if (w.type === "freeze") prefix = "❄️ ";
+    else if (w.type === "double") prefix = "⚡ ";
+    else if (w.type === "sabotage") prefix = "💀 ";
+
+    let hpBar = "";
+    if (w.type === "boss") {
+      const pct = Math.max(0, Math.round(((w.text.length - w.typedIndex) / w.text.length) * 100));
+      hpBar = `<div class="boss-hp"><div class="boss-hp-fill" style="width:${pct}%"></div></div>`;
+    }
+
+    w.el.innerHTML = `${prefix}<span class="char-matched">${matched}</span><span class="char-remaining">${remaining}</span>${hpBar}`;
+    if (w.id === targetedWordId) w.el.classList.add("targeted");
+    else w.el.classList.remove("targeted");
+  }
+
+  function clearAllWords() {
+    activeWords.forEach(w => {
+      if (w.el && w.el.parentNode) w.el.parentNode.removeChild(w.el);
+    });
+    activeWords = [];
+    targetedWordId = null;
+  }
+
+  function handleTypingInput(e) {
+    if (!gameRunning || gamePaused || playerKnockedOut) return;
+    const input = e.target;
+    const val = input.value.toLowerCase().replace(/[^a-z]/g, "");
+    input.value = val;
+
+    if (!val) {
+      if (targetedWordId !== null) {
+        const prev = activeWords.find(w => w.id === targetedWordId);
+        if (prev) {
+          prev.typedIndex = 0;
+          renderWordHTML(prev);
+        }
+        targetedWordId = null;
+      }
+      broadcastMultiplayerState();
+      return;
+    }
+
+    totalKeystrokes++;
+
+    let target = activeWords.find(w => w.id === targetedWordId);
+    if (!target || !target.text.startsWith(val)) {
+      if (target) {
+        target.typedIndex = 0;
+        renderWordHTML(target);
+      }
+      const candidates = activeWords
+        .filter(w => w.text.startsWith(val))
+        .sort((a, b) => b.y - a.y);
+
+      if (candidates.length > 0) {
+        target = candidates[0];
+        targetedWordId = target.id;
+      } else {
+        targetedWordId = null;
+        combo = 0;
+        playTone(150, "sawtooth", 0.08, 0.06);
+        updateHUD();
+        broadcastMultiplayerState();
+        return;
+      }
+    }
+
+    correctKeystrokes++;
+    target.typedIndex = val.length;
+    renderWordHTML(target);
+    playTone(520 + val.length * 35, "sine", 0.06, 0.05);
+    spawnLaser(target.x, target.y + 14);
+
+    if (target.typedIndex >= target.text.length) {
+      completeWord(target);
+      input.value = "";
+      targetedWordId = null;
+    }
+    updateHUD();
+    broadcastMultiplayerState();
+  }
+
+  function completeWord(w) {
+    wordsTyped++;
+    combo++;
+    const mult = (doubleScoreTimer > 0 ? 2 : 1) * (1 + Math.floor(combo / 10) * 0.5);
+    const pts = Math.round(w.text.length * 10 * mult * (w.type === "boss" ? 3 : 1));
+    score += pts;
+
+    if (w.type === "freeze") {
+      freezeTimer = 5;
+      showToast("❄️ CRYO FREEZE! Enemies slowed for 5s");
+    } else if (w.type === "double") {
+      doubleScoreTimer = 10;
+      showToast("⚡ 2X OVERDRIVE! Double points for 10s");
+    } else if (w.type === "boss") {
+      showToast("👑 BOSS DEFEATED! Shockwave cleared screen!");
+      activeWords.forEach(other => {
+        if (other.id !== w.id) {
+          spawnExplosion(other.x, other.y, "#ff007f", 10);
+          if (other.el && other.el.parentNode) other.el.parentNode.removeChild(other.el);
+        }
+      });
+      activeWords = activeWords.filter(other => other.id === w.id);
+    }
+
+    if (selectedMode === "multi" && (combo % 8 === 0 || w.type === "boss")) {
+      sendMultiplayerAttack();
+    }
+
+    spawnExplosion(w.x, w.y + 12, w.type === "boss" ? "#ff007f" : "#00f3ff", w.type === "boss" ? 28 : 16);
+    playTone(780, "triangle", 0.14, 0.09);
+
+    if (w.el && w.el.parentNode) w.el.parentNode.removeChild(w.el);
+    activeWords = activeWords.filter(item => item.id !== w.id);
+  }
+
+  // ==========================================
+  // 7. MAIN GAME LOOP
+  // ==========================================
+  let lastSyncTime = 0;
+
+  function gameLoop(timestamp) {
+    if (!gameRunning) return;
+    if (gamePaused) {
+      lastTimestamp = timestamp;
+      animFrameId = requestAnimationFrame(gameLoop);
+      return;
+    }
+
+    const dt = Math.min(0.1, (timestamp - lastTimestamp) / 1000);
+    lastTimestamp = timestamp;
+
+    if (freezeTimer > 0) freezeTimer = Math.max(0, freezeTimer - dt);
+    if (doubleScoreTimer > 0) doubleScoreTimer = Math.max(0, doubleScoreTimer - dt);
+
+    if (selectedMode === "sprint") {
+      timeLeft -= dt;
+      if (timeLeft <= 0) {
+        timeLeft = 0;
+        endGame(true);
+        return;
+      }
+    }
+
+    if (!playerKnockedOut) {
+      spawnTimer -= dt;
+      const interval = selectedDifficulty === "easy" ? 2.1 : (selectedDifficulty === "hard" ? 1.25 : 1.65);
+      if (spawnTimer <= 0) {
+        createWordEntity();
+        spawnTimer = Math.max(0.75, interval - Math.min(0.6, wordsTyped * 0.01));
+      }
+
+      const dangerY = canvas.height - 84;
+      const speedFactor = freezeTimer > 0 ? 0.35 : 1;
+
+      for (let i = activeWords.length - 1; i >= 0; i--) {
+        const w = activeWords[i];
+        w.y += w.speed * speedFactor * dt;
+        w.el.style.top = w.y + "px";
+
+        if (w.y >= dangerY) {
+          if (w.id === targetedWordId) {
+            targetedWordId = null;
+            document.getElementById("wordInput").value = "";
+          }
+          spawnExplosion(w.x, dangerY, "#ff3355", 18);
+          playTone(110, "sawtooth", 0.22, 0.1);
+          if (w.el && w.el.parentNode) w.el.parentNode.removeChild(w.el);
+          activeWords.splice(i, 1);
+
+          combo = 0;
+          if (selectedMode !== "sprint") {
+            lives -= (w.type === "boss" ? 2 : 1);
+            if (lives <= 0) {
+              lives = 0;
+              updateHUD();
+              broadcastMultiplayerState(true);
+              if (selectedMode === "multi") {
+                playerKnockedOut = true;
+                clearAllWords();
+                document.getElementById("typingDock").style.display = "none";
+                document.getElementById("spectatorBanner").style.display = "block";
+                showToast("💀 Health 0! Watching opponent until match finishes...");
+              } else {
+                endGame(false);
+                return;
+              }
+            }
+          }
+        }
+      }
+    }
+
+    if (selectedMode === "multi" && rivalBotActive) {
+      stepRivalBot(dt);
+      if (!gameRunning) return;
+    }
+
+    if (selectedMode === "multi" && timestamp - lastSyncTime > 120) {
+      lastSyncTime = timestamp;
+      broadcastMultiplayerState();
+    }
+
+    updateHUD();
+    renderFX();
+    animFrameId = requestAnimationFrame(gameLoop);
+  }
+
+  function calculateWPM() {
+    const elapsedMinutes = Math.max(0.05, (Date.now() - matchStartTime) / 60000);
+    return Math.round((correctKeystrokes / 5) / elapsedMinutes);
+  }
+
+  function calculateAccuracy() {
+    if (totalKeystrokes === 0) return 100;
+    return Math.round((correctKeystrokes / totalKeystrokes) * 100);
+  }
+
+  function updateHUD() {
+    document.getElementById("hudScore").textContent = score;
+    document.getElementById("hudWpm").textContent = calculateWPM();
+    document.getElementById("hudAcc").textContent = calculateAccuracy() + "%";
+    document.getElementById("hudCombo").textContent = combo + "x";
+
+    if (selectedMode === "sprint") {
+      document.getElementById("hudLifeLabel").textContent = "Time";
+      document.getElementById("hudLives").textContent = Math.ceil(timeLeft) + "s";
+    } else {
+      document.getElementById("hudLifeLabel").textContent = "Lives";
+      document.getElementById("hudLives").textContent = lives;
+    }
+  }
+
+  // ==========================================
+  // 8. START & END MATCH + REWARDS CALCULATION
+  // ==========================================
+  function startGame() {
+    hideAllOverlays();
+    clearAllWords();
+    clearOpponentMirror();
+    resetMatchWordTracker();
+    particles = [];
+    lasers = [];
+
+    const isSplit = selectedMode === "multi";
+    setSplitScreenLayout(isSplit);
+    resizeCanvases();
+    if (isSplit && (!currentRoom || (!currentRoom.guestName && !currentRoom.hostName))) {
+      initRivalBot();
+    }
+
+    gameEndedThisMatch = false;
+    playerKnockedOut = false;
+    document.getElementById("spectatorBanner").style.display = "none";
+    score = 0;
+    lives = 5;
+    timeLeft = 60;
+    combo = 0;
+    wordsTyped = 0;
+    totalKeystrokes = 0;
+    correctKeystrokes = 0;
+    freezeTimer = 0;
+    doubleScoreTimer = 0;
+    spawnTimer = 0.3;
+    matchStartTime = Date.now();
+
+    if (profile.perks.extraLife > 0 && selectedMode !== "sprint") {
+      lives += 1;
+      profile.perks.extraLife--;
+    }
+    if (profile.perks.doubleStart > 0) {
+      doubleScoreTimer = 15;
+      profile.perks.doubleStart--;
+    }
+    if (profile.perks.cryoStart > 0) {
+      freezeTimer = 8;
+      profile.perks.cryoStart--;
+    }
+    saveProfile();
+
+    document.getElementById("hud").style.display = "flex";
+    document.getElementById("typingDock").style.display = "flex";
+
+    const input = document.getElementById("wordInput");
+    input.value = "";
+    input.focus();
+
+    gameRunning = true;
+    gamePaused = false;
+    lastTimestamp = performance.now();
+    lastSyncTime = 0;
+    createWordEntity();
+    updateHUD();
+    animFrameId = requestAnimationFrame(gameLoop);
+  }
+
+  let gameEndedThisMatch = false;
+  function endGame(won1v1 = false) {
+    if (gameEndedThisMatch) return;
+    gameEndedThisMatch = true;
+    gameRunning = false;
+    cancelAnimationFrame(animFrameId);
+    clearAllWords();
+
+    playerKnockedOut = false;
+    document.getElementById("spectatorBanner").style.display = "none";
+    playerKnockedOut = false;
+    document.getElementById("spectatorBanner").style.display = "none";
+    document.getElementById("hud").style.display = "none";
+    document.getElementById("typingDock").style.display = "none";
+
+    const finalWpm = calculateWPM();
+    const wordsZp = wordsTyped * 5;
+    const scoreZp = Math.floor(score * 0.10);
+    const winBonusZp = (selectedMode === "multi" && won1v1) ? 100 : 0;
+    const totalEarned = wordsZp + scoreZp + winBonusZp;
+
+    profile.zp += totalEarned;
+    saveProfile();
+
+    if (selectedMode === "multi") {
+      document.getElementById("resultHeading").textContent = won1v1 ? "🏆 1v1 VICTORY!" : "💀 1v1 DEFEAT";
+      document.getElementById("resultSubheading").textContent = won1v1 ? "You outlasted your challenger!" : "Your defense line fell first.";
+      broadcastMultiplayerGameOver();
+    } else if (selectedMode === "sprint") {
+      document.getElementById("resultHeading").textContent = "⏱️ TIME'S UP!";
+      document.getElementById("resultSubheading").textContent = "60-Second Sprint Completed";
+    } else {
+      document.getElementById("resultHeading").textContent = "MISSION OVER";
+      document.getElementById("resultSubheading").textContent = "Perimeter Breached";
+    }
+
+    document.getElementById("endScore").textContent = score;
+    document.getElementById("endWpm").textContent = finalWpm;
+    document.getElementById("endWords").textContent = wordsTyped;
+
+    document.getElementById("rewWordsCount").textContent = wordsTyped;
+    document.getElementById("rewWordsZp").textContent = "+" + wordsZp + " ZP";
+    document.getElementById("rewScoreZp").textContent = "+" + scoreZp + " ZP";
+    document.getElementById("rewWinRow").style.display = winBonusZp > 0 ? "flex" : "none";
+    document.getElementById("rewTotalZp").textContent = "+" + totalEarned + " ZP";
+
+    document.getElementById("gameOverOverlay").classList.remove("hidden");
+  }
+
+  // ==========================================
+  // 9. ZUKI SHOP RENDERING & PURCHASES
+  // ==========================================
+  function renderShop() {
+    const lasersGrid = document.getElementById("shopLasersGrid");
+    lasersGrid.innerHTML = "";
+    SHOP_CATALOG.lasers.forEach(item => {
+      const owned = profile.ownedLasers.includes(item.id);
+      const equipped = profile.equippedLaser === item.id;
+      const btnText = equipped ? "EQUIPPED" : (owned ? "EQUIP" : `BUY (${item.cost} ZP)`);
+      const card = document.createElement("div");
+      card.className = "shop-card";
+      card.innerHTML = `
+        <div>
+          <h4>${item.name}</h4>
+          <p>${item.desc}</p>
+        </div>
+        <button type="button" class="btn-sm ${equipped ? "active" : ""}" data-shop-type="laser" data-id="${item.id}">${btnText}</button>
+      `;
+      lasersGrid.appendChild(card);
+    });
+
+    const titlesGrid = document.getElementById("shopTitlesGrid");
+    titlesGrid.innerHTML = "";
+    SHOP_CATALOG.titles.forEach(item => {
+      const owned = profile.ownedTitles.includes(item.id);
+      const equipped = profile.equippedTitle === item.id;
+      const btnText = equipped ? "EQUIPPED" : (owned ? "EQUIP" : `BUY (${item.cost} ZP)`);
+      const card = document.createElement("div");
+      card.className = "shop-card";
+      card.innerHTML = `
+        <div>
+          <h4>${item.name}</h4>
+          <p>${item.desc}</p>
+        </div>
+        <button type="button" class="btn-sm ${equipped ? "active" : ""}" data-shop-type="title" data-id="${item.id}">${btnText}</button>
+      `;
+      titlesGrid.appendChild(card);
+    });
+
+    const perksGrid = document.getElementById("shopPerksGrid");
+    perksGrid.innerHTML = "";
+    SHOP_CATALOG.perks.forEach(item => {
+      const count = profile.perks[item.id] || 0;
+      const card = document.createElement("div");
+      card.className = "shop-card";
+      card.innerHTML = `
+        <div>
+          <h4>${item.name} <span style="color:var(--accent);">(${count})</span></h4>
+          <p>${item.desc}</p>
+        </div>
+        <button type="button" class="btn-sm" data-shop-type="perk" data-id="${item.id}">BUY (${item.cost} ZP)</button>
+      `;
+      perksGrid.appendChild(card);
+    });
+  }
+
+  document.getElementById("shopOverlay").addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-shop-type]");
+    if (!btn) return;
+    const type = btn.getAttribute("data-shop-type");
+    const id = btn.getAttribute("data-id");
+
+    if (type === "laser") {
+      const item = SHOP_CATALOG.lasers.find(i => i.id === id);
+      if (!item) return;
+      if (profile.ownedLasers.includes(id)) {
+        profile.equippedLaser = id;
+        showToast("Equipped " + item.name);
+      } else if (profile.zp >= item.cost) {
+        profile.zp -= item.cost;
+        profile.ownedLasers.push(id);
+        profile.equippedLaser = id;
+        playTone(880, "sine", 0.2, 0.1);
+        showToast("Unlocked & Equipped " + item.name + "!");
+      } else {
+        showToast("Not enough Zuki Points!");
+      }
+    } else if (type === "title") {
+      const item = SHOP_CATALOG.titles.find(i => i.id === id);
+      if (!item) return;
+      if (profile.ownedTitles.includes(id)) {
+        profile.equippedTitle = id;
+        showToast("Title set to " + item.name);
+      } else if (profile.zp >= item.cost) {
+        profile.zp -= item.cost;
+        profile.ownedTitles.push(id);
+        profile.equippedTitle = id;
+        playTone(880, "sine", 0.2, 0.1);
+        showToast("Unlocked Title: " + item.name + "!");
+      } else {
+        showToast("Not enough Zuki Points!");
+      }
+    } else if (type === "perk") {
+      const item = SHOP_CATALOG.perks.find(i => i.id === id);
+      if (!item) return;
+      if (profile.zp >= item.cost) {
+        profile.zp -= item.cost;
+        profile.perks[id] = (profile.perks[id] || 0) + 1;
+        playTone(720, "triangle", 0.15, 0.08);
+        showToast("Purchased " + item.name + "!");
+      } else {
+        showToast("Not enough Zuki Points!");
+      }
+    }
+
+    saveProfile();
+    renderShop();
+  });
+
+  // ==========================================
+  // 10. SPLIT-SCREEN 1v1 BATTLE & LIVE SYNC
+  // ==========================================
+  const MY_PEER_ID = "zp_" + Math.random().toString(36).substring(2, 10);
+  const LOBBY_TOPIC = "zukibara_type_defense_lobby_v1";
+  let roomVisibility = "public";
+  let currentRoom = null;
+  let isHost = false;
+  let knownPublicRooms = {};
+  let lobbyEventSource = null;
+  let roomEventSource = null;
+  let heartbeatTimer = null;
+
+  // Simulated rival state for instant split-screen action if no human joins yet
+  let rivalBotActive = false;
+  let rivalBotScore = 0;
+  let rivalBotWpm = 44;
+  let rivalBotCombo = 0;
+  let rivalBotLives = 5;
+  let rivalBotWords = [];
+  let rivalBotSpawnAcc = 0;
+  let rivalBotTyped = "";
+  let rivalBotIdSeq = 5000;
+
+  const localBus = ("BroadcastChannel" in window) ? new BroadcastChannel("zukibara_1v1_bus") : null;
+  if (localBus) {
+    localBus.onmessage = (ev) => handleNetworkPacket(ev.data);
+  }
+
+  const seenPacketIds = new Set();
+  const NTFY_BASES = ["https://ntfy.sh"];
+  const RELAY_PUBSUB_URL = "https://pubsub.pubnub.com";
+  const RELAY_PUB_KEY = "demo";
+  const RELAY_SUB_KEY = "demo";
+  let relayLastTimetoken = "0";
+  const relayHandlers = new Map();
+  let relayLoopActive = false;
+
+  function markAndCheckPacket(packet) {
+    if (!packet || packet._sender === MY_PEER_ID) return false;
+    const key = packet._msgId || `${packet._sender}_${packet._ts || 0}_${packet.type || ""}`;
+    if (seenPacketIds.has(key)) return false;
+    seenPacketIds.add(key);
+    if (seenPacketIds.size > 400) {
+      const firstKey = seenPacketIds.values().next().value;
+      seenPacketIds.delete(firstKey);
+    }
+    return true;
+  }
+
+  function deliverIncomingPacket(topic, packet, onMessage) {
+    if (!packet || typeof packet !== "object") return;
+    if (markAndCheckPacket(packet)) {
+      if (onMessage) {
+        onMessage(packet);
+      } else {
+        handleNetworkPacket({ topic, packet });
+      }
+    }
+  }
+
+  async function ensureRelayPoller() {
+    if (relayLoopActive) return;
+    relayLoopActive = true;
+    while (relayHandlers.size > 0) {
+      const channels = Array.from(relayHandlers.keys()).join(",");
+      try {
+        const url = `${RELAY_PUBSUB_URL}/v2/subscribe/${RELAY_PUB_KEY}/${RELAY_SUB_KEY}/0/${encodeURIComponent(channels)}/0?tt=${encodeURIComponent(relayLastTimetoken)}`;
+        const resp = await fetch(url, { cache: "no-store" });
+        if (resp.ok) {
+          const data = await resp.json();
+          if (data && data.t && data.t.t) {
+            relayLastTimetoken = String(data.t.t);
+          }
+          if (Array.isArray(data.m)) {
+            for (const entry of data.m) {
+              const ch = entry.c || entry.channel;
+              const msg = entry.d;
+              if (ch && msg && relayHandlers.has(ch)) {
+                const callbacks = Array.from(relayHandlers.get(ch));
+                for (const cb of callbacks) {
+                  deliverIncomingPacket(ch, msg, cb);
+                }
+              }
+            }
+          }
+        }
+      } catch (e) {
+        await new Promise((r) => setTimeout(r, 1500));
+      }
+    }
+    relayLoopActive = false;
+  }
+
+  async function publishPacket(topic, payload) {
+    const msgId = `${MY_PEER_ID}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    const packet = { ...payload, _sender: MY_PEER_ID, _ts: Date.now(), _msgId: msgId };
+    if (localBus) localBus.postMessage({ topic, packet });
+
+    for (const base of NTFY_BASES) {
+      try {
+        fetch(`${base}/${topic}`, {
+          method: "POST",
+          body: JSON.stringify(packet)
+        }).catch(() => {});
+      } catch (e) {}
+    }
+
+    try {
+      const pubUrl = `${RELAY_PUBSUB_URL}/v2/publish/${RELAY_PUB_KEY}/${RELAY_SUB_KEY}/0/${encodeURIComponent(topic)}/0?store=0&uuid=${encodeURIComponent(MY_PEER_ID)}`;
+      await fetch(pubUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(packet)
+      });
+    } catch (e) {}
+  }
+
+  function subscribeTopic(topic, onMessage) {
+    let closed = false;
+    let sinceTs = Math.max(0, Math.floor(Date.now() / 1000) - 10);
+    const sources = [];
+
+    if (!relayHandlers.has(topic)) {
+      relayHandlers.set(topic, new Set());
+    }
+    relayHandlers.get(topic).add(onMessage);
+    ensureRelayPoller();
+
+    for (const base of NTFY_BASES) {
+      try {
+        const es = new EventSource(`${base}/${topic}/sse?since=10s`);
+        es.onmessage = (event) => {
+          try {
+            const outer = JSON.parse(event.data);
+            if (outer && outer.message) {
+              const packet = JSON.parse(outer.message);
+              if (packet && typeof packet._ts === "number" && packet._ts > sinceTs * 1000) {
+                sinceTs = Math.max(sinceTs, Math.floor(packet._ts / 1000) - 1);
+              }
+              if (!closed) deliverIncomingPacket(topic, packet, onMessage);
+            }
+          } catch (err) {}
+        };
+        sources.push(es);
+      } catch (e) {}
+    }
+
+    const pollOnce = async () => {
+      if (closed) return;
+      for (const base of NTFY_BASES) {
+        try {
+          const resp = await fetch(`${base}/${topic}/json?poll=1&since=${sinceTs}s`, {
+            cache: "no-store"
+          });
+          if (!resp.ok) continue;
+          const text = await resp.text();
+          const lines = text.split(/\r?\n/);
+          for (const line of lines) {
+            const trimmed = line.trim();
+            if (!trimmed) continue;
+            try {
+              const outer = JSON.parse(trimmed);
+              if (outer && outer.event === "message" && outer.message) {
+                const packet = JSON.parse(outer.message);
+                if (packet && typeof packet._ts === "number" && packet._ts > sinceTs * 1000) {
+                  sinceTs = Math.max(sinceTs, Math.floor(packet._ts / 1000) - 1);
+                }
+                if (!closed) deliverIncomingPacket(topic, packet, onMessage);
+              }
+            } catch (err) {}
+          }
+        } catch (e) {}
+      }
+    };
+
+    pollOnce();
+    const pollTimer = setInterval(pollOnce, 1400);
+
+    return {
+      close() {
+        closed = true;
+        clearInterval(pollTimer);
+        for (const es of sources) {
+          try { es.close(); } catch (e) {}
+        }
+        const set = relayHandlers.get(topic);
+        if (set) {
+          set.delete(onMessage);
+          if (set.size === 0) {
+            relayHandlers.delete(topic);
+          }
+        }
+      }
+    };
+  }
+
+  function initRivalBot() {
+    rivalBotActive = true;
+    rivalBotScore = 0;
+    rivalBotWpm = 42 + Math.floor(Math.random() * 18);
+    rivalBotCombo = 0;
+    rivalBotLives = 5;
+    rivalBotWords = [];
+    rivalBotSpawnAcc = 1.6;
+    rivalBotTyped = "";
+    document.getElementById("oppNameLabel").textContent = "RIVAL-BOT 9000";
+    document.getElementById("oppTitleBadge").textContent = "SPEED DEMON";
+    spawnRivalBotWord();
+  }
+
+  function spawnRivalBotWord() {
+    const wordText = getNextWord("medium", false);
+    rivalBotWords.push({
+      id: rivalBotIdSeq++,
+      text: wordText,
+      typedIndex: 0,
+      normX: 0.18 + Math.random() * 0.64,
+      normY: 0.05,
+      speedY: 0.11 + Math.random() * 0.05,
+      type: "normal"
+    });
+  }
+
+  function stepRivalBot(dt) {
+    if (!rivalBotActive || selectedMode !== "multi" || !gameRunning) return;
+
+    rivalBotSpawnAcc -= dt;
+    if (rivalBotSpawnAcc <= 0) {
+      spawnRivalBotWord();
+      rivalBotSpawnAcc = 1.65;
+    }
+
+    const activeTarget = rivalBotWords[0];
+    if (activeTarget) {
+      rivalBotTyped = activeTarget.text.slice(0, Math.min(activeTarget.text.length, activeTarget.typedIndex + 1));
+      if (Math.random() < dt * 2.8) {
+        activeTarget.typedIndex++;
+        if (activeTarget.typedIndex >= activeTarget.text.length) {
+          rivalBotScore += activeTarget.text.length * 10;
+          rivalBotCombo++;
+          rivalBotWords.shift();
+          rivalBotTyped = "";
+          if (rivalBotCombo % 7 === 0) {
+            createWordEntity(null, "sabotage");
+            showToast("💀 RIVAL-BOT SENT A SABOTAGE WORD!");
+          }
+        }
+      }
+    }
+
+    for (let i = rivalBotWords.length - 1; i >= 0; i--) {
+      const rw = rivalBotWords[i];
+      rw.normY += rw.speedY * dt;
+      if (rw.normY >= 0.88) {
+        rivalBotWords.splice(i, 1);
+        rivalBotCombo = 0;
+        rivalBotLives = Math.max(0, rivalBotLives - 1);
+        if (rivalBotLives <= 0) {
+          rivalBotActive = false;
+          endGame(true);
+          return;
+        }
+      }
+    }
+
+    document.getElementById("oppScore").textContent = rivalBotScore;
+    document.getElementById("oppWpm").textContent = rivalBotWpm + Math.floor(rivalBotCombo * 0.8);
+    document.getElementById("oppCombo").textContent = rivalBotCombo + "x";
+    document.getElementById("oppLives").textContent = rivalBotLives;
+    syncOpponentMirror(rivalBotWords, rivalBotTyped, rivalBotLives);
+  }
+
+  function startLobbyDiscovery() {
+    if (lobbyEventSource) lobbyEventSource.close();
+    lobbyEventSource = subscribeTopic(LOBBY_TOPIC, (pkt) => {
+      if (pkt.type === "ROOM_ADVERTISE" && pkt.room && pkt.room.visibility === "public" && pkt.room.status === "waiting") {
+        knownPublicRooms[pkt.room.code] = { ...pkt.room, lastSeen: Date.now() };
+        renderPublicRooms();
+      } else if (pkt.type === "ROOM_CLOSED" && pkt.code) {
+        delete knownPublicRooms[pkt.code];
+        renderPublicRooms();
+      }
+    });
+    publishPacket(LOBBY_TOPIC, { type: "LOBBY_PING" });
+    renderPublicRooms();
+  }
+
+  function renderPublicRooms() {
+    const listEl = document.getElementById("publicRoomList");
+    const now = Date.now();
+    const activeCodes = Object.keys(knownPublicRooms).filter(c => now - knownPublicRooms[c].lastSeen < 15000);
+
+    if (activeCodes.length === 0) {
+      listEl.innerHTML = `<div style="color: var(--text-muted); font-size: 0.82rem; padding: 18px 0; text-align: center;">No open public rooms right now.<br>Click <b>+ CREATE ROOM</b> or <b>QUICK SPLIT 1v1</b>!</div>`;
+      return;
+    }
+
+    listEl.innerHTML = "";
+    activeCodes.forEach(code => {
+      const r = knownPublicRooms[code];
+      const row = document.createElement("div");
+      row.className = "room-item";
+      row.innerHTML = `
+        <div>
+          <strong style="color:var(--primary);">${escapeHTML(r.hostName)}</strong>
+          <div style="font-size:0.72rem; color:var(--accent);">${escapeHTML(r.hostTitle || "ROOKIE DEFENDER")} • Code: ${r.code}</div>
+        </div>
+        <button type="button" class="btn-sm" data-join-code="${r.code}">Join Battle</button>
+      `;
+      listEl.appendChild(row);
+    });
+  }
+
+  document.getElementById("publicRoomList").addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-join-code]");
+    if (btn) joinRoomByCode(btn.getAttribute("data-join-code"));
+  });
+
+  function generateRoomCode() {
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    let code = "";
+    for (let i = 0; i < 4; i++) code += chars[Math.floor(Math.random() * chars.length)];
+    return code;
+  }
+
+  function createOnlineRoom() {
+    const nick = (document.getElementById("playerNameInput").value.trim() || "ZukiPilot").slice(0, 16);
+    const code = generateRoomCode();
+    isHost = true;
+    currentRoom = {
+      code,
+      hostId: MY_PEER_ID,
+      hostName: nick,
+      hostTitle: getTitleName(profile.equippedTitle),
+      guestId: null,
+      guestName: null,
+      guestTitle: null,
+      visibility: roomVisibility,
+      status: "waiting"
+    };
+
+    connectToRoomChannel(code);
+    enterWaitingRoomUI();
+    document.getElementById("hostStartMatchBtn").classList.remove("hidden");
+    document.getElementById("challengerInfoText").textContent = "You can start Split-Screen 1v1 anytime (or wait for a challenger).";
+
+    if (roomVisibility === "public") {
+      publishPacket(LOBBY_TOPIC, { type: "ROOM_ADVERTISE", room: currentRoom });
+    }
+    clearInterval(heartbeatTimer);
+    heartbeatTimer = setInterval(() => {
+      if (currentRoom && currentRoom.status === "waiting" && isHost && currentRoom.visibility === "public") {
+        publishPacket(LOBBY_TOPIC, { type: "ROOM_ADVERTISE", room: currentRoom });
+      }
+    }, 4000);
+  }
+
+  function joinRoomByCode(rawCode) {
+    const code = (rawCode || "").trim().toUpperCase();
+    if (code.length !== 4) {
+      showToast("Enter a valid 4-character Room Code.");
+      return;
+    }
+    const nick = (document.getElementById("playerNameInput").value.trim() || "Challenger").slice(0, 16);
+    isHost = false;
+    currentRoom = {
+      code,
+      guestId: MY_PEER_ID,
+      guestName: nick,
+      guestTitle: getTitleName(profile.equippedTitle),
+      status: "waiting"
+    };
+
+    connectToRoomChannel(code);
+    enterWaitingRoomUI();
+    document.getElementById("waitingStatusText").textContent = "Connecting to Room (" + code + ")...";
+    document.getElementById("hostStartMatchBtn").classList.remove("hidden");
+    document.getElementById("challengerInfoText").textContent = "Click START 1v1 BATTLE NOW to enter split-screen immediately.";
+
+    const sendJoinHello = () => {
+      if (!currentRoom || currentRoom.code !== code || currentRoom.status !== "waiting" || currentRoom.connected) return;
+      publishPacket(`zukibara_room_${code}`, {
+        type: "PLAYER_JOIN",
+        guestId: MY_PEER_ID,
+        guestName: nick,
+        guestTitle: getTitleName(profile.equippedTitle)
+      });
+    };
+
+    sendJoinHello();
+    clearInterval(heartbeatTimer);
+    heartbeatTimer = setInterval(sendJoinHello, 1500);
+  }
+
+  function connectToRoomChannel(code) {
+    if (roomEventSource) roomEventSource.close();
+    roomEventSource = subscribeTopic(`zukibara_room_${code}`, (pkt) => handleRoomPacket(pkt));
+  }
+
+  function handleNetworkPacket(wrapper) {
+    if (!wrapper || !wrapper.packet || wrapper.packet._sender === MY_PEER_ID) return;
+    if (wrapper.topic === LOBBY_TOPIC) {
+      const pkt = wrapper.packet;
+      if (pkt.type === "ROOM_ADVERTISE" && pkt.room) {
+        knownPublicRooms[pkt.room.code] = { ...pkt.room, lastSeen: Date.now() };
+        renderPublicRooms();
+      } else if (pkt.type === "ROOM_CLOSED") {
+        delete knownPublicRooms[pkt.code];
+        renderPublicRooms();
+      }
+    } else if (currentRoom && wrapper.topic === `zukibara_room_${currentRoom.code}`) {
+      handleRoomPacket(wrapper.packet);
+    }
+  }
+
+  function handleRoomPacket(pkt) {
+    if (!currentRoom) return;
+
+    if (pkt.type === "PLAYER_JOIN" && isHost) {
+      rivalBotActive = false;
+      currentRoom.connected = true;
+      currentRoom.guestId = pkt.guestId;
+      currentRoom.guestName = pkt.guestName;
+      currentRoom.guestTitle = pkt.guestTitle;
+      document.getElementById("waitingStatusText").textContent = `⚔️ ${pkt.guestName} (${pkt.guestTitle}) JOINED!`;
+      document.getElementById("challengerInfoText").textContent = "Challenger connected! Ready for live 1v1.";
+      document.getElementById("hostStartMatchBtn").classList.remove("hidden");
+      document.getElementById("oppNameLabel").textContent = pkt.guestName.toUpperCase();
+      document.getElementById("oppTitleBadge").textContent = pkt.guestTitle || "CHALLENGER";
+
+      publishPacket(`zukibara_room_${currentRoom.code}`, {
+        type: "ROOM_WELCOME",
+        hostName: currentRoom.hostName,
+        hostTitle: currentRoom.hostTitle
+      });
+    } else if (pkt.type === "ROOM_WELCOME" && !isHost) {
+      rivalBotActive = false;
+      currentRoom.connected = true;
+      clearInterval(heartbeatTimer);
+      currentRoom.hostName = pkt.hostName;
+      currentRoom.hostTitle = pkt.hostTitle;
+      document.getElementById("waitingStatusText").textContent = `Connected to Host: ${pkt.hostName} (${pkt.hostTitle})`;
+      document.getElementById("challengerInfoText").textContent = "Ready to start battle!";
+      document.getElementById("oppNameLabel").textContent = pkt.hostName.toUpperCase();
+      document.getElementById("oppTitleBadge").textContent = pkt.hostTitle || "HOST";
+    } else if (pkt.type === "START_MATCH") {
+      currentRoom.status = "playing";
+      startGame();
+    } else if (pkt.type === "STATE_UPDATE") {
+      rivalBotActive = false;
+      document.getElementById("oppScore").textContent = pkt.score;
+      document.getElementById("oppWpm").textContent = pkt.wpm;
+      document.getElementById("oppCombo").textContent = (pkt.combo || 0) + "x";
+      document.getElementById("oppLives").textContent = pkt.lives;
+      syncOpponentMirror(pkt.words || [], pkt.typed || "", pkt.lives);
+      if (gameRunning && selectedMode === "multi" && Number(pkt.lives) <= 0) {
+        const iWon = !playerKnockedOut || score >= (Number(pkt.score) || 0);
+        endGame(iWon);
+      }
+    } else if (pkt.type === "SABOTAGE_ATTACK" && gameRunning) {
+      showToast("💀 INCOMING SABOTAGE WORD FROM OPPONENT!");
+      createWordEntity(null, "sabotage");
+    } else if (pkt.type === "OPPONENT_LOST" && gameRunning) {
+      endGame(!playerKnockedOut);
+    }
+  }
+
+  function enterWaitingRoomUI() {
+    document.getElementById("lobbyBrowserView").classList.add("hidden");
+    document.getElementById("lobbyBackRow").classList.add("hidden");
+    document.getElementById("waitingRoomView").classList.remove("hidden");
+    document.getElementById("activeRoomCode").textContent = currentRoom.code;
+    document.getElementById("hostStartMatchBtn").classList.remove("hidden");
+    document.getElementById("challengerInfoText").textContent = "";
+  }
+
+  function leaveOnlineRoom() {
+    clearInterval(heartbeatTimer);
+    rivalBotActive = false;
+    if (currentRoom && isHost) {
+      publishPacket(LOBBY_TOPIC, { type: "ROOM_CLOSED", code: currentRoom.code });
+    }
+    if (roomEventSource) roomEventSource.close();
+    currentRoom = null;
+    isHost = false;
+    setSplitScreenLayout(false);
+    clearOpponentMirror();
+    document.getElementById("waitingRoomView").classList.add("hidden");
+    document.getElementById("lobbyBrowserView").classList.remove("hidden");
+    document.getElementById("lobbyBackRow").classList.remove("hidden");
+  }
+
+  function buildWordsSnapshot() {
+    const aw = Math.max(1, canvas.width);
+    const ah = Math.max(1, canvas.height - 84);
+    return activeWords.slice(0, 14).map(w => ({
+      id: w.id,
+      text: w.text,
+      typedIndex: w.typedIndex,
+      normX: Math.min(0.92, Math.max(0.08, w.x / aw)),
+      normY: Math.min(0.95, Math.max(0.02, w.y / ah)),
+      type: w.type
+    }));
+  }
+
+  function broadcastMultiplayerState(force = false) {
+    if (selectedMode !== "multi" || !currentRoom) return;
+    publishPacket(`zukibara_room_${currentRoom.code}`, {
+      type: "STATE_UPDATE",
+      score,
+      wpm: calculateWPM(),
+      combo,
+      lives,
+      typed: document.getElementById("wordInput").value,
+      words: buildWordsSnapshot(),
+      forced: !!force
+    });
+  }
+
+  function sendMultiplayerAttack() {
+    if (selectedMode !== "multi") return;
+    showToast("⚔️ SENT SABOTAGE WORD TO OPPONENT!");
+    if (currentRoom) {
+      publishPacket(`zukibara_room_${currentRoom.code}`, { type: "SABOTAGE_ATTACK" });
+    }
+  }
+
+  function broadcastMultiplayerGameOver() {
+    if (!currentRoom) return;
+    publishPacket(`zukibara_room_${currentRoom.code}`, { type: "OPPONENT_LOST" });
+  }
+  // ==========================================
+  // 11. UI & BUTTON EVENT BINDINGS
+  // ==========================================
+  function hideAllOverlays() {
+    document.querySelectorAll(".overlay").forEach(el => el.classList.add("hidden"));
+  }
+
+  function setMode(mode) {
+    selectedMode = mode;
+    document.getElementById("modeArcadeBtn").classList.toggle("selected", mode === "arcade");
+    document.getElementById("modeSprintBtn").classList.toggle("selected", mode === "sprint");
+    document.getElementById("modeMultiBtn").classList.toggle("selected", mode === "multi");
+    document.getElementById("soloDiffSection").style.display = mode === "multi" ? "none" : "block";
+    document.getElementById("startBattleBtn").textContent = mode === "multi" ? "ENTER 1v1 LOBBY" : "START BATTLE";
+  }
+
+  function setDifficulty(diff) {
+    selectedDifficulty = diff;
+    document.getElementById("diffEasyBtn").classList.toggle("selected", diff === "easy");
+    document.getElementById("diffMedBtn").classList.toggle("selected", diff === "medium");
+    document.getElementById("diffHardBtn").classList.toggle("selected", diff === "hard");
+  }
+
+  function setTheme(theme) {
+    document.body.classList.remove("theme-matrix", "theme-synthwave");
+    if (theme === "matrix") document.body.classList.add("theme-matrix");
+    if (theme === "synthwave") document.body.classList.add("theme-synthwave");
+
+    document.getElementById("themeCyberBtn").classList.toggle("active", theme === "cyber");
+    document.getElementById("themeMatrixBtn").classList.toggle("active", theme === "matrix");
+    document.getElementById("themeSynthBtn").classList.toggle("active", theme === "synthwave");
+  }
+
+  document.getElementById("themeCyberBtn").addEventListener("click", () => setTheme("cyber"));
+  document.getElementById("themeMatrixBtn").addEventListener("click", () => setTheme("matrix"));
+  document.getElementById("themeSynthBtn").addEventListener("click", () => setTheme("synthwave"));
+
+  document.getElementById("modeArcadeBtn").addEventListener("click", () => setMode("arcade"));
+  document.getElementById("modeSprintBtn").addEventListener("click", () => setMode("sprint"));
+  document.getElementById("modeMultiBtn").addEventListener("click", () => setMode("multi"));
+
+  document.getElementById("diffEasyBtn").addEventListener("click", () => setDifficulty("easy"));
+  document.getElementById("diffMedBtn").addEventListener("click", () => setDifficulty("medium"));
+  document.getElementById("diffHardBtn").addEventListener("click", () => setDifficulty("hard"));
+
+  document.getElementById("startBattleBtn").addEventListener("click", () => {
+    if (selectedMode === "multi") {
+      hideAllOverlays();
+      document.getElementById("lobbyOverlay").classList.remove("hidden");
+      startLobbyDiscovery();
+    } else {
+      startGame();
+    }
+  });
+
+  document.getElementById("openShopBtn").addEventListener("click", () => {
+    hideAllOverlays();
+    renderShop();
+    document.getElementById("shopOverlay").classList.remove("hidden");
+  });
+
+  document.getElementById("closeShopBtn").addEventListener("click", () => {
+    hideAllOverlays();
+    document.getElementById("menuOverlay").classList.remove("hidden");
+  });
+
+  // 1v1 Lobby Buttons
+  document.getElementById("roomPublicBtn").addEventListener("click", () => {
+    roomVisibility = "public";
+    document.getElementById("roomPublicBtn").classList.add("selected");
+    document.getElementById("roomPrivateBtn").classList.remove("selected");
+  });
+
+  document.getElementById("roomPrivateBtn").addEventListener("click", () => {
+    roomVisibility = "private";
+    document.getElementById("roomPrivateBtn").classList.add("selected");
+    document.getElementById("roomPublicBtn").classList.remove("selected");
+  });
+
+  document.getElementById("createRoomBtn").addEventListener("click", createOnlineRoom);
+  document.getElementById("joinByCodeBtn").addEventListener("click", () => {
+    joinRoomByCode(document.getElementById("joinCodeInput").value);
+  });
+  document.getElementById("refreshRoomsBtn").addEventListener("click", () => {
+    publishPacket(LOBBY_TOPIC, { type: "LOBBY_PING" });
+    renderPublicRooms();
+    showToast("Lobby refreshed");
+  });
+
+  document.getElementById("copyRoomCodeBtn").addEventListener("click", () => {
+    if (currentRoom && navigator.clipboard) {
+      navigator.clipboard.writeText(currentRoom.code);
+      showToast("Room Code " + currentRoom.code + " copied!");
+    }
+  });
+
+  document.getElementById("hostStartMatchBtn").addEventListener("click", () => {
+    if (!currentRoom) return;
+    currentRoom.status = "playing";
+    publishPacket(LOBBY_TOPIC, { type: "ROOM_CLOSED", code: currentRoom.code });
+    publishPacket(`zukibara_room_${currentRoom.code}`, { type: "START_MATCH" });
+    startGame();
+  });
+
+  document.getElementById("leaveRoomBtn").addEventListener("click", leaveOnlineRoom);
+
+  document.getElementById("backToMenuFromLobbyBtn").addEventListener("click", () => {
+    leaveOnlineRoom();
+    hideAllOverlays();
+    document.getElementById("menuOverlay").classList.remove("hidden");
+  });
+
+  // Pause & End Screen Buttons
+  document.getElementById("pauseBtn").addEventListener("click", () => {
+    if (!gameRunning || selectedMode === "multi") return;
+    gamePaused = true;
+    document.getElementById("pauseOverlay").classList.remove("hidden");
+  });
+
+  document.getElementById("resumeBtn").addEventListener("click", () => {
+    gamePaused = false;
+    document.getElementById("pauseOverlay").classList.add("hidden");
+    document.getElementById("wordInput").focus();
+  });
+
+  document.getElementById("quitMatchBtn").addEventListener("click", () => {
+    gameRunning = false;
+    gamePaused = false;
+    cancelAnimationFrame(animFrameId);
+    clearAllWords();
+    clearOpponentMirror();
+    setSplitScreenLayout(false);
+    document.getElementById("hud").style.display = "none";
+    document.getElementById("typingDock").style.display = "none";
+    hideAllOverlays();
+    document.getElementById("menuOverlay").classList.remove("hidden");
+  });
+
+  document.getElementById("playAgainBtn").addEventListener("click", () => {
+    if (selectedMode === "multi") {
+      leaveOnlineRoom();
+      hideAllOverlays();
+      document.getElementById("lobbyOverlay").classList.remove("hidden");
+      startLobbyDiscovery();
+    } else {
+      startGame();
+    }
+  });
+
+  document.getElementById("endToShopBtn").addEventListener("click", () => {
+    if (selectedMode === "multi") leaveOnlineRoom();
+    hideAllOverlays();
+    renderShop();
+    document.getElementById("shopOverlay").classList.remove("hidden");
+  });
+
+  document.getElementById("endToMenuBtn").addEventListener("click", () => {
+    if (selectedMode === "multi") leaveOnlineRoom();
+    hideAllOverlays();
+    document.getElementById("menuOverlay").classList.remove("hidden");
+  });
+
+  // Keyboard Listeners
+  document.getElementById("wordInput").addEventListener("input", handleTypingInput);
+
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && gameRunning && selectedMode !== "multi") {
+      gamePaused = !gamePaused;
+      document.getElementById("pauseOverlay").classList.toggle("hidden", !gamePaused);
+      if (!gamePaused) document.getElementById("wordInput").focus();
+    } else if (gameRunning && !gamePaused && document.activeElement !== document.getElementById("wordInput")) {
+      document.getElementById("wordInput").focus();
+    }
+  });
+
+  // Initialize
+  updateProfileUI();
+  fetchInternetWords(false);
+})();
+</script>
+</body>
+</html>
